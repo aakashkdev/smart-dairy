@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Volume2, Square, MessageSquareText, AlertCircle, Send } from 'lucide-react';
+import { Mic, MicOff, Volume2, Square, AlertCircle, Send, Sparkles } from 'lucide-react';
 import { apiRequest } from '../api/client';
 
 const QUICK_QUESTIONS = [
@@ -161,135 +161,146 @@ export default function HindiVoiceAssistant() {
   };
 
   return (
-    <div className="premium-card p-5 sm:p-6 border-l-4 border-l-blue-600">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-            <Volume2 className="h-3.5 w-3.5" /> Free Hindi Voice Assistant
+    <div className="overflow-hidden rounded-3xl bg-white border border-slate-200/80 shadow-elevated">
+      {/* Sleek Dark-Emerald Assistant Header matching Reference AI Card */}
+      <div className="flex flex-col gap-4 bg-gradient-to-r from-[#0B3126] via-[#0F4C3A] to-[#0D5C46] p-5 sm:px-6 text-white sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20">
+            <Sparkles className="h-6 w-6 text-emerald-300" />
           </div>
-          <h2 className="mt-2 text-lg sm:text-xl font-extrabold text-slate-900">
-            बोलकर अपना हिसाब पूछें (Hindi Voice Assistant)
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Mic dabakar Hindi mein poochein — jaise &ldquo;आज का दूध कितना है?&rdquo; ya &ldquo;बाकी पैसा कितना है?&rdquo;
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-extrabold tracking-tight">
+                Smart Dairy Hindi Assistant
+              </h2>
+              <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200 border border-emerald-300/25">
+                FREE • hi-IN
+              </span>
+            </div>
+            <p className="text-xs text-emerald-100/80">
+              बोलकर अपना दूध, पेमेंट और बाकी/एडवांस हिसाब पूछें
+            </p>
+          </div>
         </div>
 
         <button
           type="button"
           onClick={startListening}
           disabled={!speechSupported || loading}
-          className={`inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-sm sm:text-base font-extrabold text-white shadow-lg transition-all active:scale-95 disabled:opacity-50 ${
+          className={`inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm font-extrabold shadow-lg transition-all active:scale-95 disabled:opacity-50 ${
             listening
-              ? 'bg-red-600 animate-pulse shadow-red-600/30'
-              : 'bg-gradient-to-r from-blue-600 to-sky-500 shadow-blue-600/30 hover:brightness-105'
+              ? 'bg-red-500 text-white animate-pulse shadow-red-900/40'
+              : 'bg-white text-[#0B3126] hover:bg-emerald-50'
           }`}
         >
-          {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-          {listening ? 'सुन रहा हूँ... (Listening)' : 'माइक दबाकर बोलें'}
+          {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5 text-emerald-700" />}
+          {listening ? 'सुन रहा हूँ...' : 'माइक दबाकर बोलें'}
         </button>
       </div>
 
-      {notice && (
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs sm:text-sm font-semibold text-amber-800">
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>{notice}</span>
-        </div>
-      )}
+      <div className="p-5 sm:p-6 space-y-4">
+        {notice && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs sm:text-sm font-semibold text-amber-800">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span>{notice}</span>
+          </div>
+        )}
 
-      {/* Recognized Question & Written Answer */}
-      {(question || answer || loading) && (
-        <div className="mt-4 space-y-3 rounded-2xl bg-slate-50 p-4 border border-slate-200">
-          {question && (
-            <div className="flex items-start gap-2 text-sm">
-              <MessageSquareText className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-              <div>
-                <span className="font-bold text-slate-500">आपने पूछा: </span>
-                <span className="font-extrabold text-slate-900">{question}</span>
-              </div>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="text-sm font-semibold text-blue-600">हिसाब देखा जा रहा है...</div>
-          ) : (
-            answer && (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl bg-white p-3.5 border border-blue-100 shadow-sm">
-                <div className="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">
-                  <span className="text-emerald-700">जवाब: </span>
-                  {answer}
+        {/* Chat Bubble Style Q&A */}
+        {(question || answer || loading) ? (
+          <div className="space-y-3 rounded-2xl bg-[#F4F7F6] p-4 border border-slate-200/80">
+            {question && (
+              <div className="flex justify-end">
+                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-[#0F5132] px-4 py-2.5 text-sm font-bold text-white shadow-sm">
+                  <span className="text-[10px] block text-emerald-200 uppercase">आपने पूछा</span>
+                  {question}
                 </div>
+              </div>
+            )}
 
-                {synthesisSupported && (
-                  <div className="flex shrink-0 gap-2">
-                    {speaking ? (
-                      <button
-                        type="button"
-                        onClick={stopSpeaking}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
-                      >
-                        <Square className="h-3.5 w-3.5" /> रोकें
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => speakHindi(answer)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
-                      >
-                        <Volume2 className="h-3.5 w-3.5" /> फिर से सुनें
-                      </button>
+            {loading ? (
+              <div className="text-xs font-bold text-emerald-700">हिसाब देखा जा रहा है...</div>
+            ) : (
+              answer && (
+                <div className="flex justify-start">
+                  <div className="max-w-[92%] space-y-2 rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-sm sm:text-base font-bold text-slate-900 shadow-sm border border-slate-200">
+                    <span className="text-[10px] block text-emerald-700 uppercase font-extrabold">
+                      Smart Dairy जवाब
+                    </span>
+                    <p className="leading-relaxed">{answer}</p>
+                    {synthesisSupported && (
+                      <div className="pt-1">
+                        {speaking ? (
+                          <button
+                            type="button"
+                            onClick={stopSpeaking}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
+                          >
+                            <Square className="h-3.5 w-3.5" /> रोकें
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => speakHindi(answer)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <Volume2 className="h-3.5 w-3.5" /> फिर से सुनें
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
-            )
-          )}
-        </div>
-      )}
+                </div>
+              )
+            )}
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-[#F4F7F6] p-4 text-xs sm:text-sm text-slate-600 border border-slate-200/70">
+            👋 नमस्ते! माइक बटन दबाएं या नीचे किसी भी सवाल पर टैप करें — मैं आपका लाइव दूध और पेमेंट हिसाब पढ़कर सुनाऊँगा।
+          </div>
+        )}
 
-      {/* Quick Tap Hindi Question Chips + Text Fallback */}
-      <div className="mt-4 space-y-3">
-        <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
-          या सीधा सवाल चुनें (Quick Questions):
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {QUICK_QUESTIONS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => askBackend(q)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
-            >
-              {q}
-            </button>
-          ))}
-        </div>
+        {/* Quick Tap Hindi Question Chips + Text Fallback */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {QUICK_QUESTIONS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => askBackend(q)}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-800"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (manualInput.trim()) {
-              askBackend(manualInput);
-              setManualInput('');
-            }
-          }}
-          className="flex gap-2 pt-1"
-        >
-          <input
-            type="text"
-            value={manualInput}
-            onChange={(e) => setManualInput(e.target.value)}
-            placeholder="Ya yahan likh kar poochein (e.g. Aaj ka doodh / Baaki paisa)..."
-            className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs sm:text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={loading || !manualInput.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2C59] px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-blue-900 disabled:opacity-50"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (manualInput.trim()) {
+                askBackend(manualInput);
+                setManualInput('');
+              }
+            }}
+            className="flex gap-2 pt-1"
           >
-            <Send className="h-3.5 w-3.5" /> Ask
-          </button>
-        </form>
+            <input
+              type="text"
+              value={manualInput}
+              onChange={(e) => setManualInput(e.target.value)}
+              placeholder="Ya yahan likh kar poochein (e.g. Aaj ka doodh / Baaki paisa)..."
+              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs sm:text-sm focus:border-emerald-600 focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={loading || !manualInput.trim()}
+              className="btn-emerald inline-flex items-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm"
+            >
+              <Send className="h-3.5 w-3.5" /> Ask
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

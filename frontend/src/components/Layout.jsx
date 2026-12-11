@@ -50,21 +50,21 @@ export default function Layout({ children }) {
 
   if (user?.role === 'farmer') {
     return (
-      <div className="min-h-screen bg-[#F3F7FC] pb-24 md:pb-10">
-        {/* Frosted Premium Farmer Topbar */}
+      <div className="min-h-screen bg-[#F4F7F6] pb-24 md:pb-10">
+        {/* Next-Gen Frosted Farmer Topbar */}
         <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md no-print">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-md shadow-blue-600/25">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F5132] to-emerald-500 text-white shadow-md shadow-emerald-700/25">
                 <Droplets className="h-5 w-5" />
               </div>
               <div>
                 <div className="text-base font-extrabold tracking-tight text-slate-900">Smart Dairy</div>
-                <div className="text-[11px] font-semibold text-blue-600">Apka Dairy, Apka Hisaab</div>
+                <div className="text-[11px] font-semibold text-emerald-700">Lohra, Harnaut</div>
               </div>
             </div>
 
-            <nav className="hidden items-center gap-1.5 rounded-2xl bg-slate-100/80 p-1 md:flex">
+            <nav className="hidden items-center gap-1 rounded-2xl bg-slate-100/90 p-1 md:flex">
               {FARMER_LINKS.map((item) => (
                 <NavLink
                   key={item.to}
@@ -73,7 +73,7 @@ export default function Layout({ children }) {
                   className={({ isActive }) =>
                     `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-all ${
                       isActive
-                        ? 'bg-white text-blue-700 shadow-sm'
+                        ? 'bg-white text-emerald-800 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`
                   }
@@ -85,7 +85,7 @@ export default function Layout({ children }) {
             </nav>
 
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 py-1.5 pl-1.5 pr-3">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 py-1.5 pl-1.5 pr-3">
                 <img
                   src="/images/farmer_avatar.jpg"
                   alt={user.name}
@@ -93,7 +93,7 @@ export default function Layout({ children }) {
                 />
                 <div className="text-left leading-tight">
                   <div className="text-xs font-extrabold text-slate-900">{user.name}</div>
-                  <div className="text-[11px] font-bold text-blue-600">{user.farmerCode}</div>
+                  <div className="text-[11px] font-bold text-emerald-700">{user.farmerCode}</div>
                 </div>
               </div>
               <button
@@ -120,7 +120,7 @@ export default function Layout({ children }) {
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition-all ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#0F5132] to-emerald-600 text-white shadow-sm'
                     : 'text-slate-500 hover:text-slate-800'
                 }`
               }
@@ -134,18 +134,18 @@ export default function Layout({ children }) {
     );
   }
 
-  // Premium Admin Sidebar Portal matching Mockup
+  // Next-Gen Deep Forest-Emerald Admin Sidebar
   return (
-    <div className="flex min-h-screen bg-[#F3F7FC]">
-      <aside className="hidden w-68 shrink-0 flex-col bg-gradient-to-b from-[#091E3E] via-[#0F2C59] to-[#143975] text-white lg:flex no-print shadow-xl">
+    <div className="flex min-h-screen bg-[#F4F7F6]">
+      <aside className="hidden w-68 shrink-0 flex-col bg-gradient-to-b from-[#06221A] via-[#0B3126] to-[#0F3F32] text-white lg:flex no-print shadow-2xl">
         <div className="flex items-center gap-3 border-b border-white/10 px-6 py-5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-blue-950/50">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-lg shadow-emerald-950/50">
             <Droplets className="h-6 w-6" />
           </div>
           <div>
             <div className="text-lg font-extrabold tracking-tight">Smart Dairy</div>
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-sky-300">
-              <Sparkles className="h-3 w-3" /> Owner Portal
+            <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+              <Sparkles className="h-3 w-3" /> Lohra, Harnaut
             </div>
           </div>
         </div>
@@ -159,8 +159,8 @@ export default function Layout({ children }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-150 ${
                   isActive
-                    ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-lg shadow-blue-950/40'
-                    : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-950/40'
+                    : 'text-emerald-100/75 hover:bg-white/10 hover:text-white'
                 }`
               }
             >
@@ -171,9 +171,9 @@ export default function Layout({ children }) {
         </nav>
 
         <div className="border-t border-white/10 p-4 space-y-3">
-          <div className="rounded-xl bg-white/10 px-3.5 py-2.5 text-xs">
-            <div className="text-sky-200/80">Signed in as</div>
-            <div className="font-bold text-white truncate">{user?.name}</div>
+          <div className="rounded-xl bg-white/10 px-3.5 py-2.5 text-xs border border-white/10">
+            <div className="text-emerald-200/80">Dairy Owner</div>
+            <div className="font-bold text-white truncate">Aakash Kumar ({user?.username})</div>
           </div>
           <button
             type="button"
@@ -190,13 +190,13 @@ export default function Layout({ children }) {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden no-print">
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 flex w-72 flex-col bg-gradient-to-b from-[#091E3E] to-[#143975] text-white shadow-2xl">
+          <aside className="relative z-10 flex w-72 flex-col bg-gradient-to-b from-[#06221A] to-[#0F3F32] text-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <Droplets className="h-6 w-6 text-sky-400" />
+                <Droplets className="h-6 w-6 text-emerald-400" />
                 <span className="text-lg font-extrabold">Smart Dairy</span>
               </div>
-              <button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-1 text-blue-100 hover:bg-white/10">
+              <button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-1 text-emerald-100 hover:bg-white/10">
                 <X className="h-6 w-6" />
               </button>
             </div>
@@ -209,7 +209,7 @@ export default function Layout({ children }) {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold ${
-                      isActive ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md' : 'text-blue-100 hover:bg-white/10'
+                      isActive ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md' : 'text-emerald-100 hover:bg-white/10'
                     }`
                   }
                 >
@@ -243,7 +243,7 @@ export default function Layout({ children }) {
             <Menu className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2 font-extrabold text-slate-900">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-white">
               <Droplets className="h-4 w-4" />
             </div>
             Smart Dairy

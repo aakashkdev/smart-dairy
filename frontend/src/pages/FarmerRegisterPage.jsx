@@ -138,18 +138,18 @@ export default function FarmerRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-sky-100 via-[#EBF4FF] to-blue-100 flex flex-col justify-center py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#06221A] via-[#0D382B] to-[#081F24] flex flex-col justify-center py-8 px-4">
       <div className="mx-auto w-full max-w-md">
         <Link
           to="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-blue-700"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-200 hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Home
         </Link>
 
-        <div className="rounded-3xl bg-white p-7 sm:p-8 shadow-elevated border border-white">
+        <div className="rounded-3xl bg-white p-7 sm:p-8 shadow-2xl border border-white/10">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-sky-500 text-white shadow-md">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F5132] to-emerald-500 text-white shadow-md">
               <Droplets className="h-6 w-6" />
             </div>
             <div>

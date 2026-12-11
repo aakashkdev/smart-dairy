@@ -5,7 +5,8 @@
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background-color: #f3f7fc;
+    background-color: #f4f7f6;
+    color: #0f172a;
   }
 }
 
@@ -14,10 +15,13 @@
     @apply rounded-2xl bg-white border border-slate-200/80 shadow-card transition-all duration-200;
   }
   .premium-card-hover {
-    @apply rounded-2xl bg-white border border-slate-200/80 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated hover:border-blue-200/80;
+    @apply rounded-2xl bg-white border border-slate-200/80 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated hover:border-emerald-200;
   }
   .num-tabular {
     font-variant-numeric: tabular-nums;
+  }
+  .btn-emerald {
+    @apply rounded-xl bg-gradient-to-r from-[#0F5132] to-[#059669] font-bold text-white shadow-md shadow-emerald-900/15 transition-all hover:brightness-110 active:scale-[0.99] disabled:opacity-50;
   }
 }
 

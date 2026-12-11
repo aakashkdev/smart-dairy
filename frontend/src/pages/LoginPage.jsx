@@ -4,15 +4,14 @@ import {
   Droplets,
   User,
   Lock,
-  Milk,
-  IndianRupee,
-  ShieldCheck,
   AlertCircle,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
   Eye,
   EyeOff,
+  Sparkles,
+  Volume2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -54,63 +53,91 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-sky-100 via-[#EBF4FF] to-blue-100 flex flex-col justify-center py-8 px-4">
-      <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-blue-400/20 blur-3xl" />
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#06221A] via-[#0D382B] to-[#081F24] flex flex-col justify-center py-8 px-4">
+      <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-emerald-400/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-teal-400/15 blur-3xl" />
 
       <div className="relative mx-auto w-full max-w-5xl">
         <Link
           to="/"
-          className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-blue-700"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-200 hover:text-white transition"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Home
         </Link>
 
-        <div className="grid overflow-hidden rounded-3xl bg-white shadow-elevated border border-white/80 lg:grid-cols-12">
-          {/* Left Scenic Dairy Pasture Panel */}
-          <div className="relative min-h-[260px] lg:min-h-[520px] lg:col-span-7 overflow-hidden">
-            <img
-              src="/images/dairy_hero_cow.jpg"
-              alt="Smart Dairy Farm"
-              className="absolute inset-0 h-full w-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-sky-900/55 via-sky-900/15 to-[#0F2C59]/85" />
+        {/* Split-Screen SaaS Card matching Reference Image */}
+        <div className="grid overflow-hidden rounded-3xl bg-white shadow-2xl border border-white/10 lg:grid-cols-12">
+          {/* Left Deep Emerald Panel */}
+          <div className="relative flex flex-col justify-between bg-gradient-to-br from-[#0E3F31] via-[#0B3126] to-[#082223] p-7 sm:p-10 text-white lg:col-span-6">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/25 bg-white/10 px-3.5 py-1 text-[11px] font-bold tracking-wider uppercase text-emerald-200">
+                <Sparkles className="h-3 w-3" /> Smart Dairy Platform
+              </span>
 
-            <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-9 text-white">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-white/95 text-blue-600 shadow-lg">
-                  <Droplets className="h-7 w-7" />
+              <h1 className="mt-5 text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight">
+                Manage Dairy Collection with Real-Time Precision
+              </h1>
+              <p className="mt-3 text-sm text-emerald-100/80 leading-relaxed">
+                Fat + SNF rate calculation, 10-day cycle payments, running farmer ledger, Sudha dispatch &amp; Hindi Voice Assistant — all in one place.
+              </p>
+            </div>
+
+            {/* Embedded Dark App Preview Card */}
+            <div className="mt-8 rounded-2xl border border-white/15 bg-slate-950/60 p-4 shadow-xl backdrop-blur-sm">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="/images/dairy_hero_cow.jpg"
+                    alt="Smart Dairy"
+                    className="h-9 w-12 rounded-lg object-cover"
+                  />
+                  <div>
+                    <div className="text-xs font-extrabold text-white">Lohra, Harnaut Center</div>
+                    <div className="text-[11px] text-emerald-300">Owner: Aakash Kumar</div>
+                  </div>
                 </div>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight drop-shadow-sm">
-                    Smart Dairy
-                  </h1>
-                  <p className="text-xs sm:text-sm font-semibold text-sky-100">
-                    Apka Dairy, Apka Hisaab
-                  </p>
-                </div>
+                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                  10-Day Cycle
+                </span>
               </div>
 
-              <div className="space-y-4 pt-10">
-                <h2 className="text-xl sm:text-2xl font-extrabold leading-snug drop-shadow-sm max-w-md">
-                  Roz ka doodh, Fat/SNF rate aur 10-day payment hisaab — bilkul saaf aur aasaan.
-                </h2>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-white/5 p-2.5 border border-white/10">
+                  <div className="text-[10px] text-slate-400">Shifts</div>
+                  <div className="text-xs font-extrabold text-white mt-0.5">AM / PM</div>
+                </div>
+                <div className="rounded-xl bg-white/5 p-2.5 border border-white/10">
+                  <div className="text-[10px] text-slate-400">Rate Engine</div>
+                  <div className="text-xs font-extrabold text-emerald-300 mt-0.5">Fat + SNF</div>
+                </div>
+                <div className="rounded-xl bg-white/5 p-2.5 border border-white/10">
+                  <div className="text-[10px] text-slate-400">Voice AI</div>
+                  <div className="flex items-center justify-center gap-1 text-xs font-extrabold text-amber-300 mt-0.5">
+                    <Volume2 className="h-3 w-3" /> Hindi
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Right Login Card */}
-          <div className="p-6 sm:p-10 lg:col-span-5 flex flex-col justify-center bg-white">
-            <div className="mb-5">
-              <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                {tab === 'admin' ? 'Admin Portal (Login Only)' : 'Farmer Portal'}
-              </span>
-              <h2 className="mt-2.5 text-2xl font-extrabold text-slate-900">
-                Login to Your Account
-              </h2>
+          {/* Right Crisp White Login Form */}
+          <div className="p-7 sm:p-11 lg:col-span-6 flex flex-col justify-center bg-white">
+            <div className="flex items-center gap-2.5 mb-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#0F5132]">
+                <Droplets className="h-6 w-6" />
+              </div>
+              <span className="text-lg font-extrabold tracking-tight text-slate-900">Smart Dairy</span>
             </div>
 
-            <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1.5">
+            <h2 className="text-2xl font-extrabold text-slate-900">Login to account</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {tab === 'admin'
+                ? 'Admin Portal — Dairy Owner credentials daalein'
+                : 'Farmer Portal — Apna Farmer Code aur PIN daalein'}
+            </p>
+
+            {/* Segmented Portal Switcher */}
+            <div className="mt-5 grid grid-cols-2 rounded-2xl bg-slate-100 p-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -119,7 +146,7 @@ export default function LoginPage() {
                 }}
                 className={`rounded-xl py-2.5 text-sm font-bold transition-all ${
                   tab === 'farmer'
-                    ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-600/25'
+                    ? 'bg-[#0F5132] text-white shadow-md'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -133,7 +160,7 @@ export default function LoginPage() {
                 }}
                 className={`rounded-xl py-2.5 text-sm font-bold transition-all ${
                   tab === 'admin'
-                    ? 'bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow-md shadow-blue-600/25'
+                    ? 'bg-[#0F5132] text-white shadow-md'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -163,17 +190,18 @@ export default function LoginPage() {
                       Farmer Code
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3.5 top-3.5 h-5 w-5 text-blue-500" />
+                      <User className="absolute left-3.5 top-3.5 h-5 w-5 text-emerald-700" />
                       <input
                         type="text"
                         required
                         value={farmerCode}
                         onChange={(e) => setFarmerCode(e.target.value.toUpperCase())}
-                        placeholder="e.g. F012"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-base font-bold uppercase text-slate-900 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+                        placeholder="e.g. F010"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-base font-bold uppercase text-slate-900 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-600/10"
                       />
                     </div>
                   </div>
+
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
                       <label className="block text-xs font-bold uppercase tracking-wide text-slate-600">
@@ -181,13 +209,13 @@ export default function LoginPage() {
                       </label>
                       <Link
                         to="/forgot-pin"
-                        className="text-xs font-bold text-blue-600 hover:underline"
+                        className="text-xs font-bold text-emerald-700 hover:underline"
                       >
                         Forgot PIN?
                       </Link>
                     </div>
                     <div className="relative">
-                      <Lock className="absolute left-3.5 top-3.5 h-5 w-5 text-blue-500" />
+                      <Lock className="absolute left-3.5 top-3.5 h-5 w-5 text-emerald-700" />
                       <input
                         type={showPin ? 'text' : 'password'}
                         inputMode="numeric"
@@ -195,7 +223,7 @@ export default function LoginPage() {
                         value={pin}
                         onChange={(e) => setPin(e.target.value)}
                         placeholder="Apna PIN daalein"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-12 text-base text-slate-900 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-12 text-base text-slate-900 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-600/10"
                       />
                       <button
                         type="button"
@@ -215,30 +243,31 @@ export default function LoginPage() {
                       Admin Username
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3.5 top-3.5 h-5 w-5 text-blue-500" />
+                      <User className="absolute left-3.5 top-3.5 h-5 w-5 text-emerald-700" />
                       <input
                         type="text"
                         required
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         placeholder="ADMIN"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-base font-bold text-slate-900 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-base font-bold text-slate-900 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-600/10"
                       />
                     </div>
                   </div>
+
                   <div>
                     <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
                       Password
                     </label>
                     <div className="relative">
-                      <Lock className="absolute left-3.5 top-3.5 h-5 w-5 text-blue-500" />
+                      <Lock className="absolute left-3.5 top-3.5 h-5 w-5 text-emerald-700" />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Admin password daalein"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-12 text-base text-slate-900 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-12 text-base text-slate-900 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-600/10"
                       />
                       <button
                         type="button"
@@ -256,7 +285,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 py-3.5 text-base font-extrabold text-white shadow-lg shadow-blue-600/30 transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
+                className="btn-emerald flex w-full items-center justify-center gap-2 py-3.5 text-base"
               >
                 {loading ? 'Logging in...' : 'Login'}
                 {!loading && <ArrowRight className="h-5 w-5" />}
@@ -266,44 +295,11 @@ export default function LoginPage() {
             {tab === 'farmer' && (
               <div className="mt-5 border-t border-slate-100 pt-4 text-center text-xs text-slate-600">
                 Pehli baar account link kar rahe hain?{' '}
-                <Link to="/register" className="font-extrabold text-blue-600 hover:underline">
-                  Register with OTP
+                <Link to="/register" className="font-extrabold text-emerald-700 hover:underline">
+                  Register new account (OTP)
                 </Link>
               </div>
             )}
-          </div>
-        </div>
-
-        {/* Bottom 3 Feature Strip */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="flex items-center gap-3.5 rounded-2xl bg-white/90 px-5 py-4 shadow-card border border-white backdrop-blur-sm">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Milk className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">Daily Milk Details</div>
-              <div className="text-xs text-slate-500">Morning & Evening Fat/SNF slip</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5 rounded-2xl bg-white/90 px-5 py-4 shadow-card border border-white backdrop-blur-sm">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <IndianRupee className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">Payment History</div>
-              <div className="text-xs text-slate-500">10-day cycle & live ledger balance</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5 rounded-2xl bg-white/90 px-5 py-4 shadow-card border border-white backdrop-blur-sm">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">Easy Access</div>
-              <div className="text-xs text-slate-500">OTP verified farmer account</div>
-            </div>
           </div>
         </div>
       </div>
