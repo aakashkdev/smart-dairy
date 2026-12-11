@@ -95,24 +95,6 @@ export default function LoginPage() {
                 <h2 className="text-xl sm:text-2xl font-extrabold leading-snug drop-shadow-sm max-w-md">
                   Roz ka doodh, Fat/SNF rate aur 10-day payment hisaab — bilkul saaf aur aasaan.
                 </h2>
-
-                <div className="inline-block rounded-2xl border border-white/25 bg-slate-900/45 px-4 py-3 text-xs backdrop-blur-md">
-                  <div className="font-bold text-sky-200 mb-1">Demo Accounts:</div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-white/95">
-                    <span>
-                      Farmer: <strong className="font-mono text-sky-200">F012</strong> / PIN:{' '}
-                      <strong className="font-mono text-sky-200">1234</strong>
-                    </span>
-                    <span>
-                      Register Test: <strong className="font-mono text-amber-200">F005</strong> / Mob:{' '}
-                      <strong className="font-mono text-amber-200">9876500005</strong>
-                    </span>
-                    <span>
-                      Owner: <strong className="font-mono text-emerald-200">ADMIN</strong> /{' '}
-                      <strong className="font-mono text-emerald-200">admin123</strong>
-                    </span>
-                  </div>
-                </div>
               </div>
             </div>
           </div>

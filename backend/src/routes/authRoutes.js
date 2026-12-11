@@ -10,6 +10,7 @@ import { authenticate } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { recordAudit } from '../utils/audit.js';
+import { sendOtpSms } from '../utils/smsService.js';
 
 const router = express.Router();
 
@@ -183,6 +184,12 @@ async function initiateOtpChallenge({ farmerCode, enteredMobile, purpose }) {
   const masked = maskMobile(storedMobile);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
 
+  const smsResult = await sendOtpSms({
+    mobile: storedMobile,
+    otp,
+    farmerCode: farmer.farmerCode,
+  });
+
   const challenge = await OtpChallenge.create({
     farmerId: farmer._id,
     farmerCode: farmer.farmerCode,
@@ -200,21 +207,23 @@ async function initiateOtpChallenge({ farmerCode, enteredMobile, purpose }) {
     action: purpose === 'register' ? 'FARMER_REG_OTP_SENT' : 'FARMER_FORGOT_PIN_OTP_SENT',
     entityType: 'OtpChallenge',
     entityId: challenge._id,
-    details: { farmerCode: farmer.farmerCode, maskedMobile: masked },
+    details: { farmerCode: farmer.farmerCode, maskedMobile: masked, provider: smsResult.provider },
   });
 
   const payload = {
-    message: `OTP aapke registered mobile number ${masked} par bheja gaya hai.`,
+    message: smsResult.delivered
+      ? `OTP aapke registered mobile number ${masked} par SMS se bheja gaya hai.`
+      : `Demo Mode (SMS gateway configure nahi hai): OTP ${masked} ke liye screen par dikhaya gaya hai.`,
     challengeId: challenge._id,
     farmerCode: farmer.farmerCode,
     farmerName: farmer.name,
     maskedMobile: masked,
+    smsDelivered: smsResult.delivered,
     expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
     resendAfterSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
   };
 
-  // Expose demoOtp only when no external SMS gateway is configured (unless disabled)
-  if (!process.env.SMS_GATEWAY_URL && process.env.ALLOW_DEMO_OTP !== 'false') {
+  if (!smsResult.delivered && process.env.ALLOW_DEMO_OTP !== 'false') {
     payload.demoOtp = otp;
   }
 
@@ -246,7 +255,19 @@ async function resendOtpChallenge({ challengeId, expectedPurpose }) {
     );
   }
 
+  const farmer = await Farmer.findById(challenge.farmerId);
+  const storedMobile = normalizeMobile(farmer?.mobile);
+  if (!storedMobile) {
+    throw new AppError('Registered mobile number nahi mila.', 400, 'ADMIN_ASSISTANCE_REQUIRED');
+  }
+
   const otp = generateSixDigitOtp();
+  const smsResult = await sendOtpSms({
+    mobile: storedMobile,
+    otp,
+    farmerCode: challenge.farmerCode,
+  });
+
   challenge.otpHash = hashOtp(otp);
   challenge.expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
   challenge.attempts = 0;
@@ -256,14 +277,17 @@ async function resendOtpChallenge({ challengeId, expectedPurpose }) {
   await challenge.save();
 
   const payload = {
-    message: `Naya OTP aapke registered number ${challenge.maskedMobile} par bheja gaya hai.`,
+    message: smsResult.delivered
+      ? `Naya OTP aapke registered number ${challenge.maskedMobile} par SMS se bheja gaya hai.`
+      : `Demo Mode (SMS gateway configure nahi hai): Naya OTP screen par dikhaya gaya hai.`,
     challengeId: challenge._id,
     maskedMobile: challenge.maskedMobile,
+    smsDelivered: smsResult.delivered,
     expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
     resendAfterSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
   };
 
-  if (!process.env.SMS_GATEWAY_URL && process.env.ALLOW_DEMO_OTP !== 'false') {
+  if (!smsResult.delivered && process.env.ALLOW_DEMO_OTP !== 'false') {
     payload.demoOtp = otp;
   }
   return payload;
