@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   ArrowLeft,
   RefreshCw,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { apiRequest } from '../api/client';
 
@@ -28,6 +30,7 @@ export default function FarmerForgotPinPage() {
   const [resetToken, setResetToken] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
 
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -260,17 +263,27 @@ export default function FarmerForgotPinPage() {
 
           {step === 3 && (
             <form onSubmit={handleResetPin} className="mt-5 space-y-4">
+              <div className="relative">
+                <input
+                  type={showPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  required
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value)}
+                  placeholder="Naya PIN (4–6 digits)"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-4 pr-12 text-base font-bold focus:border-blue-500 focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPin((v) => !v)}
+                  aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                  className="absolute right-3 top-3 rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                >
+                  {showPin ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
               <input
-                type="password"
-                inputMode="numeric"
-                required
-                value={newPin}
-                onChange={(e) => setNewPin(e.target.value)}
-                placeholder="Naya PIN (4–6 digits)"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base font-bold focus:border-blue-500 focus:bg-white focus:outline-none"
-              />
-              <input
-                type="password"
+                type={showPin ? 'text' : 'password'}
                 inputMode="numeric"
                 required
                 value={confirmPin}

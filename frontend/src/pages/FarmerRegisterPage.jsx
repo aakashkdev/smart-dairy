@@ -10,6 +10,8 @@ import {
   CheckCircle2,
   ArrowLeft,
   RefreshCw,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { apiRequest, setStoredToken } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +34,7 @@ export default function FarmerRegisterPage() {
   const [verificationToken, setVerificationToken] = useState('');
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
 
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -319,14 +322,22 @@ export default function FarmerRegisterPage() {
                 <div className="relative">
                   <KeyRound className="absolute left-3.5 top-3.5 h-5 w-5 text-blue-500" />
                   <input
-                    type="password"
+                    type={showPin ? 'text' : 'password'}
                     inputMode="numeric"
                     required
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
                     placeholder="e.g. 4567"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-base font-bold focus:border-blue-500 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-12 text-base font-bold focus:border-blue-500 focus:bg-white focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((v) => !v)}
+                    aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                    className="absolute right-3 top-3 rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                  >
+                    {showPin ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
                 </div>
               </div>
 
@@ -337,7 +348,7 @@ export default function FarmerRegisterPage() {
                 <div className="relative">
                   <KeyRound className="absolute left-3.5 top-3.5 h-5 w-5 text-blue-500" />
                   <input
-                    type="password"
+                    type={showPin ? 'text' : 'password'}
                     inputMode="numeric"
                     required
                     value={confirmPin}
