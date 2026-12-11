@@ -194,7 +194,7 @@ export default function HomePage() {
               </div>
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-emerald-600" />
-                Main Dairy Collection Center, Rampur
+                Dairy Collection Center, Lohra, Harnaut
               </div>
             </div>
 
@@ -202,7 +202,7 @@ export default function HomePage() {
               <div className="font-bold uppercase tracking-wide text-slate-800">Help & Contact</div>
               <div className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-blue-600" />
-                Dairy Owner Helpdesk: +91 98765 00000
+                Dairy Owner: Aakash Kumar • +91 8217602336
               </div>
               <p className="text-slate-500">
                 Agar aapka mobile number dairy mein register nahi hai, to center par Admin se verify karwa kar register karwayein.

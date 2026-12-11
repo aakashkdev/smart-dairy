@@ -29,6 +29,9 @@ export default function CollectionSlipModal({ collection, onClose }) {
         <div className="rounded-xl border-2 border-dashed border-slate-300 bg-white p-4 font-mono text-sm text-slate-900">
           <div className="border-b border-dashed border-slate-300 pb-3 text-center">
             <div className="text-lg font-extrabold tracking-wide">SMART DAIRY</div>
+            <div className="text-[11px] font-semibold text-slate-600">
+              Lohra, Harnaut • Owner: Aakash Kumar (8217602336)
+            </div>
             <div className="text-xs text-slate-500">Milk Collection Receipt</div>
             <div className="mt-1 text-xs font-semibold">Slip: {collection.slipNumber}</div>
           </div>
