@@ -132,10 +132,40 @@ export default function RateChartPage() {
       )}
 
       {showCreate && (
-        <div className="rounded-2xl bg-white p-6 border border-blue-200 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-base font-extrabold text-slate-900">
-            <SlidersHorizontal className="h-5 w-5 text-blue-600" />
-            New Effective Rate Chart Builder
+        <div className="rounded-2xl bg-white p-6 border border-emerald-200 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+              <SlidersHorizontal className="h-5 w-5 text-emerald-700" />
+              New Effective Rate Chart Builder
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setName('Sudha / COMFED Bihar Reference Chart (2026)');
+                setNotes('Calibrated to 3.5/8.5 => Rs 35.50 & 6.0/9.0 => Rs 52.00. Verify with local Sudha union.');
+                setFatStart('3.0');
+                setFatEnd('8.5');
+                setSnfStart('7.5');
+                setSnfEnd('9.5');
+                setBaseRateAt4285('39.56');
+                setFatStepRate('0.58');
+                setSnfStepRate('0.40');
+                const slabs = [];
+                for (let f = 30; f <= 85; f += 1) {
+                  for (let s = 75; s <= 95; s += 1) {
+                    const rate = Math.max(
+                      20,
+                      Math.round((35.5 + (f - 35) * 0.58 + (s - 85) * 0.4 + Number.EPSILON) * 100) / 100
+                    );
+                    slabs.push({ fat: f / 10, snf: s / 10, rate });
+                  }
+                }
+                setPreviewSlabs(slabs);
+              }}
+              className="rounded-xl border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100"
+            >
+              Load Sudha (COMFED Bihar) Reference
+            </button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
