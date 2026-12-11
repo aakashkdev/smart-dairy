@@ -495,4 +495,27 @@ test('Farmer registration verifies stored mobile, rejects mismatch/missing mobil
     .post('/api/auth/farmer/login')
     .send({ farmerCode: 'F201', pin: '6543' });
   assert.equal(loginNewPin.status, 200);
+
+  // 9. Hindi Voice Assistant endpoint returns real DB data scoped to logged-in farmer only
+  const f201Token = loginNewPin.body.token;
+  const unauthVoice = await request(app)
+    .post('/api/portal/voice-query')
+    .send({ question: 'आज का दूध कितना है?' });
+  assert.equal(unauthVoice.status, 401);
+
+  const voiceDues = await request(app)
+    .post('/api/portal/voice-query')
+    .set('Authorization', `Bearer ${f201Token}`)
+    .send({ question: 'बाकी पैसा कितना है?' });
+  assert.equal(voiceDues.status, 200);
+  assert.equal(voiceDues.body.intent, 'remaining_dues');
+  assert.ok(voiceDues.body.answerText.includes('साफ'));
+
+  const voiceToday = await request(app)
+    .post('/api/portal/voice-query')
+    .set('Authorization', `Bearer ${f201Token}`)
+    .send({ question: 'आज का दूध कितना है?' });
+  assert.equal(voiceToday.status, 200);
+  assert.equal(voiceToday.body.intent, 'today_milk');
+  assert.ok(voiceToday.body.answerText.includes('0 लीटर'));
 });

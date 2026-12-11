@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Milk, IndianRupee, CheckCircle2, Clock, ArrowRight, Sparkles } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { formatDateIN, formatINR } from '../../utils/format';
+import HindiVoiceAssistant from '../../components/HindiVoiceAssistant';
 
 export default function FarmerDashboard() {
   const [data, setData] = useState(null);
@@ -31,7 +32,12 @@ export default function FarmerDashboard() {
   return (
     <div className="space-y-6">
       {/* Hero Greeting Card matching Mockup */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0F2C59] via-[#1B4EA3] to-sky-500 p-6 sm:p-8 text-white shadow-lg">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#091E3E] via-[#1B4EA3] to-sky-500 p-6 sm:p-8 text-white shadow-elevated">
+        <img
+          src="/images/dairy_hero_cow.jpg"
+          alt="Smart Dairy"
+          className="absolute right-0 top-0 h-full w-1/2 object-cover opacity-25 mix-blend-luminosity hidden sm:block"
+        />
         <div className="relative z-10 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-sky-100">
@@ -65,14 +71,16 @@ export default function FarmerDashboard() {
 
       {/* 4 Big Village-Friendly Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl bg-white p-4 sm:p-5 shadow-xs border border-slate-200">
+        <div className="premium-card-hover p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs sm:text-sm font-semibold text-slate-500">Aaj ka Doodh</span>
-            <div className="rounded-xl bg-blue-50 p-2 text-blue-600">
-              <Milk className="h-5 w-5" />
-            </div>
+            <img
+              src="/images/milk_can_icon.jpg"
+              alt="Milk Can"
+              className="h-9 w-9 rounded-xl object-cover"
+            />
           </div>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">
+          <div className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 num-tabular">
             {today.litres} <span className="text-base font-bold text-slate-500">Ltr</span>
           </div>
           <div className="mt-1 text-xs font-semibold text-blue-600">
@@ -149,6 +157,9 @@ export default function FarmerDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Free Hindi Voice Assistant */}
+      <HindiVoiceAssistant />
 
       {/* Recent Milk Details Card */}
       <div className="rounded-2xl bg-white shadow-xs border border-slate-200 overflow-hidden">
