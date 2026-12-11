@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: #f3f7fc;
+  }
+}
+
+@layer utilities {
+  .premium-card {
+    @apply rounded-2xl bg-white border border-slate-200/80 shadow-card transition-all duration-200;
+  }
+  .premium-card-hover {
+    @apply rounded-2xl bg-white border border-slate-200/80 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elevated hover:border-blue-200/80;
+  }
+  .num-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
