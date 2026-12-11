@@ -3,7 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 
+import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
+import FarmerRegisterPage from './pages/FarmerRegisterPage';
+import FarmerForgotPinPage from './pages/FarmerForgotPinPage';
 import ForceChangePinPage from './pages/ForceChangePinPage';
 
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -40,10 +43,10 @@ function ProtectedRoute({ role, children }) {
   return <Layout>{children}</Layout>;
 }
 
-function HomeRedirect() {
+function HomeRoute() {
   const { user, loading } = useAuth();
   if (loading) return null;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <HomePage />;
   if (user.role === 'farmer' && user.mustChangePin) return <Navigate to="/change-pin" replace />;
   return <Navigate to={user.role === 'admin' ? '/admin' : '/farmer'} replace />;
 }
@@ -53,8 +56,10 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/" element={<HomeRoute />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<FarmerRegisterPage />} />
+          <Route path="/forgot-pin" element={<FarmerForgotPinPage />} />
           <Route path="/change-pin" element={<ForceChangePinPage />} />
 
           {/* Admin Portal Routes */}
@@ -165,7 +170,7 @@ export default function App() {
             }
           />
 
-          <Route path="*" element={<HomeRedirect />} />
+          <Route path="*" element={<HomeRoute />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

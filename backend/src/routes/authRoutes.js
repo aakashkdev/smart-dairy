@@ -1,10 +1,13 @@
+import crypto from 'crypto';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { Farmer } from '../models/Farmer.js';
+import { OtpChallenge } from '../models/OtpChallenge.js';
 import { env } from '../config/env.js';
 import { authenticate } from '../middleware/auth.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { recordAudit } from '../utils/audit.js';
 
@@ -12,6 +15,35 @@ const router = express.Router();
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
+
+const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
+const OTP_RESEND_COOLDOWN_MS = 30 * 1000; // 30 seconds
+const OTP_MAX_RESENDS = 3;
+const OTP_MAX_VERIFY_ATTEMPTS = 5;
+
+const otpRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  keyPrefix: 'farmer-otp',
+});
+
+function normalizeMobile(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function maskMobile(mobile) {
+  if (!mobile || mobile.length < 4) return '******';
+  return `******${mobile.slice(-4)}`;
+}
+
+function hashOtp(otp) {
+  return crypto.createHash('sha256').update(`${otp}:${env.jwtSecret}`).digest('hex');
+}
+
+function generateSixDigitOtp() {
+  return String(crypto.randomInt(100000, 1000000));
+}
 
 function signToken(user) {
   return jwt.sign(
@@ -22,6 +54,19 @@ function signToken(user) {
     },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn }
+  );
+}
+
+function signOtpActionToken({ challengeId, farmerId, farmerCode, purpose }) {
+  return jwt.sign(
+    {
+      purpose,
+      challengeId: String(challengeId),
+      farmerId: String(farmerId),
+      farmerCode,
+    },
+    env.jwtSecret,
+    { expiresIn: '10m' }
   );
 }
 
@@ -48,6 +93,237 @@ function checkLockout(user) {
     user.failedLoginAttempts = 0;
   }
 }
+
+/**
+ * Verifies Farmer Code + Mobile against existing Farmer record,
+ * enforces one-account-per-farmer and never sends OTP to unverified/arbitrary numbers.
+ */
+async function initiateOtpChallenge({ farmerCode, enteredMobile, purpose }) {
+  const code = String(farmerCode || '').trim().toUpperCase();
+  const mobile = normalizeMobile(enteredMobile);
+
+  if (!code) {
+    throw new AppError('Farmer Code daalna zaroori hai.', 400);
+  }
+  if (!/^\d{10}$/.test(mobile)) {
+    throw new AppError('Sahi 10-digit mobile number daalein.', 400);
+  }
+
+  const farmer = await Farmer.findOne({ farmerCode: code });
+  if (!farmer) {
+    throw new AppError('Farmer code nahi mila.', 404, 'FARMER_NOT_FOUND');
+  }
+  if (!farmer.isActive) {
+    throw new AppError('Yeh farmer account inactive hai. Dairy owner se sampark karein.', 403);
+  }
+
+  const existingUser = await User.findOne({ farmerId: farmer._id, role: 'farmer' });
+
+  if (purpose === 'register' && existingUser) {
+    throw new AppError(
+      'Is Farmer Code ka account pehle se register aur link ho chuka hai. Kripya Farmer Login use karein.',
+      409,
+      'ACCOUNT_ALREADY_LINKED'
+    );
+  }
+  if (purpose === 'forgot_pin' && !existingUser) {
+    throw new AppError(
+      'Is Farmer Code ka account abhi register nahi hua hai. Pehle Farmer Register karein.',
+      404,
+      'ACCOUNT_NOT_LINKED'
+    );
+  }
+
+  const storedMobile = normalizeMobile(farmer.mobile);
+  if (!storedMobile) {
+    throw new AppError(
+      'Is Farmer Code ke saath koi mobile number register nahi hai. Kripya Dairy Owner (Admin) se apna identity verify karwa kar mobile number register karwayein.',
+      400,
+      'ADMIN_ASSISTANCE_REQUIRED'
+    );
+  }
+
+  if (mobile !== storedMobile) {
+    throw new AppError(
+      'Entered mobile number is Farmer Code ke registered mobile number se match nahi karta.',
+      403,
+      'MOBILE_MISMATCH'
+    );
+  }
+
+  // Enforce resend/window limits across recent challenges for this farmer & purpose
+  const recentWindowStart = new Date(Date.now() - 15 * 60 * 1000);
+  const recentChallenge = await OtpChallenge.findOne({
+    farmerId: farmer._id,
+    purpose,
+    createdAt: { $gte: recentWindowStart },
+  }).sort({ createdAt: -1 });
+
+  if (recentChallenge) {
+    const msSinceLast = Date.now() - new Date(recentChallenge.lastSentAt).getTime();
+    if (msSinceLast < OTP_RESEND_COOLDOWN_MS && !recentChallenge.consumed) {
+      const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - msSinceLast) / 1000);
+      throw new AppError(
+        `Naya OTP bhejne ke liye ${waitSec} second intezaar karein.`,
+        429,
+        'OTP_RESEND_COOLDOWN',
+        { waitSec }
+      );
+    }
+    if (recentChallenge.sendCount >= OTP_MAX_RESENDS && !recentChallenge.consumed) {
+      throw new AppError(
+        'OTP bhejne ki limit poori ho gayi hai. Kripya 15 minute baad koshish karein.',
+        429,
+        'OTP_RESEND_LIMIT'
+      );
+    }
+  }
+
+  const otp = generateSixDigitOtp();
+  const masked = maskMobile(storedMobile);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+
+  const challenge = await OtpChallenge.create({
+    farmerId: farmer._id,
+    farmerCode: farmer.farmerCode,
+    purpose,
+    maskedMobile: masked,
+    otpHash: hashOtp(otp),
+    expiresAt,
+    attempts: 0,
+    sendCount: recentChallenge && !recentChallenge.consumed ? recentChallenge.sendCount + 1 : 1,
+    lastSentAt: new Date(),
+  });
+
+  await recordAudit({
+    actor: { role: 'farmer', name: farmer.name },
+    action: purpose === 'register' ? 'FARMER_REG_OTP_SENT' : 'FARMER_FORGOT_PIN_OTP_SENT',
+    entityType: 'OtpChallenge',
+    entityId: challenge._id,
+    details: { farmerCode: farmer.farmerCode, maskedMobile: masked },
+  });
+
+  const payload = {
+    message: `OTP aapke registered mobile number ${masked} par bheja gaya hai.`,
+    challengeId: challenge._id,
+    farmerCode: farmer.farmerCode,
+    farmerName: farmer.name,
+    maskedMobile: masked,
+    expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+    resendAfterSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+  };
+
+  // Expose demoOtp only when no external SMS gateway is configured (unless disabled)
+  if (!process.env.SMS_GATEWAY_URL && process.env.ALLOW_DEMO_OTP !== 'false') {
+    payload.demoOtp = otp;
+  }
+
+  return payload;
+}
+
+async function resendOtpChallenge({ challengeId, expectedPurpose }) {
+  const challenge = await OtpChallenge.findById(challengeId);
+  if (!challenge || challenge.purpose !== expectedPurpose || challenge.consumed) {
+    throw new AppError('OTP session invalid ya expire ho gaya hai.', 400, 'INVALID_CHALLENGE');
+  }
+
+  const msSinceLast = Date.now() - new Date(challenge.lastSentAt).getTime();
+  if (msSinceLast < OTP_RESEND_COOLDOWN_MS) {
+    const waitSec = Math.ceil((OTP_RESEND_COOLDOWN_MS - msSinceLast) / 1000);
+    throw new AppError(
+      `OTP dobara bhejne ke liye ${waitSec} second intezaar karein.`,
+      429,
+      'OTP_RESEND_COOLDOWN',
+      { waitSec }
+    );
+  }
+
+  if (challenge.sendCount >= OTP_MAX_RESENDS) {
+    throw new AppError(
+      'Maximum OTP resend limit poori ho chuki hai. Kripya kuch der baad koshish karein.',
+      429,
+      'OTP_RESEND_LIMIT'
+    );
+  }
+
+  const otp = generateSixDigitOtp();
+  challenge.otpHash = hashOtp(otp);
+  challenge.expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+  challenge.attempts = 0;
+  challenge.sendCount += 1;
+  challenge.lastSentAt = new Date();
+  challenge.verified = false;
+  await challenge.save();
+
+  const payload = {
+    message: `Naya OTP aapke registered number ${challenge.maskedMobile} par bheja gaya hai.`,
+    challengeId: challenge._id,
+    maskedMobile: challenge.maskedMobile,
+    expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+    resendAfterSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+  };
+
+  if (!process.env.SMS_GATEWAY_URL && process.env.ALLOW_DEMO_OTP !== 'false') {
+    payload.demoOtp = otp;
+  }
+  return payload;
+}
+
+async function verifyOtpChallenge({ challengeId, otp, expectedPurpose }) {
+  const otpStr = String(otp || '').trim();
+  if (!/^\d{6}$/.test(otpStr)) {
+    throw new AppError('6-digit OTP daalna zaroori hai.', 400);
+  }
+
+  const challenge = await OtpChallenge.findById(challengeId);
+  if (!challenge || challenge.purpose !== expectedPurpose || challenge.consumed) {
+    throw new AppError('OTP session invalid hai. Dobara OTP request karein.', 400, 'INVALID_CHALLENGE');
+  }
+
+  if (challenge.expiresAt <= new Date()) {
+    throw new AppError('OTP expire ho gaya hai. Kripya naya OTP mangwayein.', 400, 'OTP_EXPIRED');
+  }
+
+  if (challenge.attempts >= OTP_MAX_VERIFY_ATTEMPTS) {
+    throw new AppError(
+      'Bahut baar galat OTP daala gaya. Kripya naya OTP request karein.',
+      429,
+      'OTP_ATTEMPTS_EXCEEDED'
+    );
+  }
+
+  if (hashOtp(otpStr) !== challenge.otpHash) {
+    challenge.attempts += 1;
+    await challenge.save();
+    const remaining = Math.max(0, OTP_MAX_VERIFY_ATTEMPTS - challenge.attempts);
+    if (remaining === 0) {
+      throw new AppError(
+        'Bahut baar galat OTP daala gaya. Kripya naya OTP request karein.',
+        429,
+        'OTP_ATTEMPTS_EXCEEDED'
+      );
+    }
+    throw new AppError(`OTP galat hai. (${remaining} koshish baaki)`, 401, 'OTP_INVALID');
+  }
+
+  challenge.verified = true;
+  await challenge.save();
+
+  const actionToken = signOtpActionToken({
+    challengeId: challenge._id,
+    farmerId: challenge.farmerId,
+    farmerCode: challenge.farmerCode,
+    purpose: expectedPurpose,
+  });
+
+  return {
+    message: 'OTP verify ho gaya! Ab apna PIN set karein.',
+    token: actionToken,
+    farmerCode: challenge.farmerCode,
+  };
+}
+
+// ---------------- ADMIN LOGIN (LOGIN ONLY - NO SELF REGISTRATION) ----------------
 
 router.post(
   '/admin/login',
@@ -100,6 +376,8 @@ router.post(
   })
 );
 
+// ---------------- FARMER LOGIN ----------------
+
 router.post(
   '/farmer/login',
   asyncHandler(async (req, res) => {
@@ -124,7 +402,7 @@ router.post(
     const user = await User.findOne({ farmerCode, role: 'farmer' });
     if (!user || !user.isActive) {
       throw new AppError(
-        'Aapka login PIN abhi set nahi hai. Kripya Dairy Owner se temporary PIN banwayein.',
+        'Aapka account abhi link/register nahi hai. Kripya "Farmer Register" par click karke OTP se account link karein ya Dairy Owner se sampark karein.',
         403
       );
     }
@@ -172,6 +450,244 @@ router.post(
     });
   })
 );
+
+// ---------------- FARMER REGISTRATION & ACCOUNT LINKING ----------------
+
+router.post(
+  '/farmer/register/request-otp',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await initiateOtpChallenge({
+      farmerCode: req.body.farmerCode,
+      enteredMobile: req.body.mobile,
+      purpose: 'register',
+    });
+    res.json(result);
+  })
+);
+
+router.post(
+  '/farmer/register/resend-otp',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await resendOtpChallenge({
+      challengeId: req.body.challengeId,
+      expectedPurpose: 'register',
+    });
+    res.json(result);
+  })
+);
+
+router.post(
+  '/farmer/register/verify-otp',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await verifyOtpChallenge({
+      challengeId: req.body.challengeId,
+      otp: req.body.otp,
+      expectedPurpose: 'register',
+    });
+    res.json({
+      message: result.message,
+      verificationToken: result.token,
+      farmerCode: result.farmerCode,
+    });
+  })
+);
+
+router.post(
+  '/farmer/register/complete',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const verificationToken = String(req.body.verificationToken || '').trim();
+    const pin = String(req.body.pin || '').trim();
+
+    if (!verificationToken) {
+      throw new AppError('OTP verification zaroori hai.', 400);
+    }
+    if (!/^\d{4,6}$/.test(pin)) {
+      throw new AppError('PIN 4 se 6 ankon (digits) ka hona chahiye.', 400);
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(verificationToken, env.jwtSecret);
+    } catch {
+      throw new AppError('Verification session expire ho gaya hai. Dobara OTP verify karein.', 401);
+    }
+
+    if (payload.purpose !== 'register') {
+      throw new AppError('Invalid verification token.', 400);
+    }
+
+    const challenge = await OtpChallenge.findById(payload.challengeId);
+    if (!challenge || !challenge.verified || challenge.consumed) {
+      throw new AppError('OTP challenge valid nahi hai ya pehle hi use ho chuka hai.', 400);
+    }
+
+    const farmer = await Farmer.findById(payload.farmerId);
+    if (!farmer || !farmer.isActive) {
+      throw new AppError('Farmer record nahi mila ya inactive hai.', 404);
+    }
+
+    // Strict one-account-per-farmer check
+    const existingUser = await User.findOne({
+      $or: [{ farmerId: farmer._id }, { farmerCode: farmer.farmerCode }],
+      role: 'farmer',
+    });
+    if (existingUser) {
+      throw new AppError(
+        'Is Farmer Code ka account pehle se link ho chuka hai.',
+        409,
+        'ACCOUNT_ALREADY_LINKED'
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(pin, 10);
+    const user = await User.create({
+      username: farmer.farmerCode,
+      role: 'farmer',
+      name: farmer.name,
+      farmerId: farmer._id,
+      farmerCode: farmer.farmerCode,
+      passwordHash,
+      mustChangePin: false,
+      isActive: true,
+    });
+
+    challenge.consumed = true;
+    await challenge.save();
+
+    await recordAudit({
+      actor: user,
+      action: 'FARMER_ACCOUNT_LINKED',
+      entityType: 'User',
+      entityId: user._id,
+      details: { farmerCode: farmer.farmerCode, maskedMobile: challenge.maskedMobile },
+    });
+
+    const authToken = signToken(user);
+    res.status(201).json({
+      message: `Swagat hai ${farmer.name}! Aapka account (${farmer.farmerCode}) safalta se link ho gaya.`,
+      token: authToken,
+      user: {
+        id: user._id,
+        username: user.username,
+        role: user.role,
+        name: farmer.name,
+        farmerId: farmer._id,
+        farmerCode: farmer.farmerCode,
+        village: farmer.village,
+        mobile: farmer.mobile,
+        mustChangePin: false,
+      },
+    });
+  })
+);
+
+// ---------------- FARMER FORGOT PIN WITH OTP ----------------
+
+router.post(
+  '/farmer/forgot-pin/request-otp',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await initiateOtpChallenge({
+      farmerCode: req.body.farmerCode,
+      enteredMobile: req.body.mobile,
+      purpose: 'forgot_pin',
+    });
+    res.json(result);
+  })
+);
+
+router.post(
+  '/farmer/forgot-pin/resend-otp',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await resendOtpChallenge({
+      challengeId: req.body.challengeId,
+      expectedPurpose: 'forgot_pin',
+    });
+    res.json(result);
+  })
+);
+
+router.post(
+  '/farmer/forgot-pin/verify-otp',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const result = await verifyOtpChallenge({
+      challengeId: req.body.challengeId,
+      otp: req.body.otp,
+      expectedPurpose: 'forgot_pin',
+    });
+    res.json({
+      message: result.message,
+      resetToken: result.token,
+      farmerCode: result.farmerCode,
+    });
+  })
+);
+
+router.post(
+  '/farmer/forgot-pin/reset',
+  otpRateLimiter,
+  asyncHandler(async (req, res) => {
+    const resetToken = String(req.body.resetToken || '').trim();
+    const newPin = String(req.body.newPin || '').trim();
+
+    if (!resetToken) {
+      throw new AppError('OTP verification zaroori hai.', 400);
+    }
+    if (!/^\d{4,6}$/.test(newPin)) {
+      throw new AppError('Naya PIN 4 se 6 ankon (digits) ka hona chahiye.', 400);
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(resetToken, env.jwtSecret);
+    } catch {
+      throw new AppError('Reset session expire ho gaya hai. Dobara OTP verify karein.', 401);
+    }
+
+    if (payload.purpose !== 'forgot_pin') {
+      throw new AppError('Invalid reset token.', 400);
+    }
+
+    const challenge = await OtpChallenge.findById(payload.challengeId);
+    if (!challenge || !challenge.verified || challenge.consumed) {
+      throw new AppError('OTP challenge valid nahi hai ya pehle hi use ho chuka hai.', 400);
+    }
+
+    const user = await User.findOne({ farmerId: payload.farmerId, role: 'farmer' });
+    if (!user) {
+      throw new AppError('Linked farmer account nahi mila.', 404);
+    }
+
+    user.passwordHash = await bcrypt.hash(newPin, 10);
+    user.mustChangePin = false;
+    user.failedLoginAttempts = 0;
+    user.lockUntil = null;
+    await user.save();
+
+    challenge.consumed = true;
+    await challenge.save();
+
+    await recordAudit({
+      actor: user,
+      action: 'FARMER_PIN_RESET_OTP',
+      entityType: 'User',
+      entityId: user._id,
+      details: { farmerCode: user.farmerCode },
+    });
+
+    res.json({
+      message: 'Aapka naya PIN safalta se set ho gaya. Ab aap naye PIN se login kar sakte hain.',
+    });
+  })
+);
+
+// ---------------- AUTHENTICATED PIN / PASSWORD CHANGE & SESSION ----------------
 
 router.post(
   '/change-pin',

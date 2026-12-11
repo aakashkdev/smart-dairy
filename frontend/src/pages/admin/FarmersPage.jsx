@@ -34,6 +34,7 @@ export default function FarmersPage() {
     openingBalanceRemark: '',
     temporaryPin: '1234',
     isActive: true,
+    identityVerified: true,
   });
 
   // PIN Reset modal
@@ -65,8 +66,9 @@ export default function FarmersPage() {
       openingBalanceType: 'due',
       openingBalanceDate: todayStr(),
       openingBalanceRemark: '',
-      temporaryPin: '1234',
+      temporaryPin: '',
       isActive: true,
+      identityVerified: true,
     });
     setModalOpen(true);
   };
@@ -76,7 +78,7 @@ export default function FarmersPage() {
     setForm({
       farmerCode: f.farmerCode,
       name: f.name,
-      mobile: f.mobile,
+      mobile: f.mobile || '',
       village: f.village,
       openingBalance: String(Math.abs(f.openingBalance || 0)),
       openingBalanceType: (f.openingBalance || 0) < 0 ? 'advance' : 'due',
@@ -84,6 +86,7 @@ export default function FarmersPage() {
       openingBalanceRemark: f.openingBalanceRemark || '',
       temporaryPin: '',
       isActive: f.isActive,
+      identityVerified: Boolean(f.mobile),
     });
     setModalOpen(true);
   };
@@ -100,6 +103,7 @@ export default function FarmersPage() {
             mobile: form.mobile,
             village: form.village,
             isActive: form.isActive,
+            identityVerified: form.identityVerified,
           },
         });
         setBanner({ type: 'success', text: res.message });
@@ -216,7 +220,7 @@ export default function FarmersPage() {
                   <th className="px-4 py-3">Code</th>
                   <th className="px-4 py-3">Name & Village</th>
                   <th className="px-4 py-3">Mobile</th>
-                  <th className="px-4 py-3">Portal PIN</th>
+                  <th className="px-4 py-3">Account Linking</th>
                   <th className="px-4 py-3">Balance</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -238,23 +242,29 @@ export default function FarmersPage() {
                         </div>
                         <div className="text-xs text-slate-500">{f.village}</div>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{f.mobile}</td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {f.mobile || <span className="text-xs italic text-amber-700">Not Registered</span>}
+                      </td>
                       <td className="px-4 py-3">
-                        {f.isLocked ? (
+                        {f.accountStatus === 'locked' ? (
                           <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">
                             Locked
                           </span>
-                        ) : !f.hasLogin ? (
-                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-                            Not Set
-                          </span>
-                        ) : f.mustChangePin ? (
+                        ) : f.accountStatus === 'no_mobile' ? (
                           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                            Temp PIN
+                            No Mobile (Admin Help)
+                          </span>
+                        ) : f.accountStatus === 'unlinked' ? (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                            Unlinked (OTP Ready)
+                          </span>
+                        ) : f.accountStatus === 'temp_pin' ? (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                            Linked (Temp PIN)
                           </span>
                         ) : (
                           <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                            Active
+                            Linked & Active
                           </span>
                         )}
                       </td>
@@ -351,12 +361,14 @@ export default function FarmersPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-600">Mobile (10 digits) *</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-600">
+                    Mobile (10 digits, Optional if none)
+                  </label>
                   <input
                     type="tel"
-                    required
                     value={form.mobile}
                     onChange={(e) => setForm({ ...form, mobile: e.target.value })}
+                    placeholder="10-digit mobile"
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
                   />
                 </div>
@@ -427,15 +439,26 @@ export default function FarmersPage() {
                   </div>
                 </>
               ) : (
-                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={form.isActive}
-                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                    className="h-4 w-4 rounded"
-                  />
-                  Farmer Active hai
-                </label>
+                <div className="space-y-2.5 rounded-xl bg-slate-50 p-3.5 border border-slate-200">
+                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={form.isActive}
+                      onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                      className="h-4 w-4 rounded"
+                    />
+                    Farmer Active hai
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-blue-800">
+                    <input
+                      type="checkbox"
+                      checked={form.identityVerified}
+                      onChange={(e) => setForm({ ...form, identityVerified: e.target.checked })}
+                      className="h-4 w-4 rounded"
+                    />
+                    Farmer identity verified by Admin (for mobile number update)
+                  </label>
+                </div>
               )}
 
               <div className="flex justify-end gap-2 pt-2">

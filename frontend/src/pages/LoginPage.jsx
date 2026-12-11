@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Droplets,
   User,
@@ -8,15 +8,21 @@ import {
   IndianRupee,
   ShieldCheck,
   AlertCircle,
+  CheckCircle2,
   ArrowRight,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
   const { loginAdmin, loginFarmer } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState('farmer');
+  const initialRole = searchParams.get('role') === 'admin' ? 'admin' : 'farmer';
+  const resetSuccess = searchParams.get('reset') === 'success';
+
+  const [tab, setTab] = useState(initialRole);
   const [farmerCode, setFarmerCode] = useState('');
   const [pin, setPin] = useState('');
   const [username, setUsername] = useState('ADMIN');
@@ -45,15 +51,20 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-sky-100 via-[#EBF4FF] to-blue-100 flex flex-col justify-center py-8 px-4">
-      {/* Subtle decorative sky glow */}
       <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-blue-400/20 blur-3xl" />
 
       <div className="relative mx-auto w-full max-w-5xl">
-        {/* Main Hero Card matching Mockup */}
+        <Link
+          to="/"
+          className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-blue-700"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Home
+        </Link>
+
         <div className="grid overflow-hidden rounded-3xl bg-white shadow-elevated border border-white/80 lg:grid-cols-12">
           {/* Left Scenic Dairy Pasture Panel */}
-          <div className="relative min-h-[280px] lg:min-h-[520px] lg:col-span-7 overflow-hidden">
+          <div className="relative min-h-[260px] lg:min-h-[520px] lg:col-span-7 overflow-hidden">
             <img
               src="/images/dairy_hero_cow.jpg"
               alt="Smart Dairy Farm"
@@ -62,7 +73,6 @@ export default function LoginPage() {
             <div className="absolute inset-0 bg-gradient-to-b from-sky-900/55 via-sky-900/15 to-[#0F2C59]/85" />
 
             <div className="relative z-10 flex h-full flex-col justify-between p-6 sm:p-9 text-white">
-              {/* Brand header */}
               <div className="flex items-center gap-3.5">
                 <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-white/95 text-blue-600 shadow-lg">
                   <Droplets className="h-7 w-7" />
@@ -77,24 +87,21 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Bottom caption + demo card */}
-              <div className="space-y-4 pt-12">
-                <div className="max-w-md">
-                  <h2 className="text-xl sm:text-2xl font-extrabold leading-snug drop-shadow-sm">
-                    Roz ka doodh, Fat/SNF rate aur 10-day payment hisaab — bilkul saaf aur aasaan.
-                  </h2>
-                </div>
+              <div className="space-y-4 pt-10">
+                <h2 className="text-xl sm:text-2xl font-extrabold leading-snug drop-shadow-sm max-w-md">
+                  Roz ka doodh, Fat/SNF rate aur 10-day payment hisaab — bilkul saaf aur aasaan.
+                </h2>
 
                 <div className="inline-block rounded-2xl border border-white/25 bg-slate-900/45 px-4 py-3 text-xs backdrop-blur-md">
-                  <div className="font-bold text-sky-200 mb-1">Demo Accounts (Ready to Test):</div>
+                  <div className="font-bold text-sky-200 mb-1">Demo Accounts:</div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-white/95">
                     <span>
                       Farmer: <strong className="font-mono text-sky-200">F012</strong> / PIN:{' '}
                       <strong className="font-mono text-sky-200">1234</strong>
                     </span>
                     <span>
-                      New PIN Test: <strong className="font-mono text-amber-200">F002</strong> /{' '}
-                      <strong className="font-mono text-amber-200">1234</strong>
+                      Register Test: <strong className="font-mono text-amber-200">F005</strong> / Mob:{' '}
+                      <strong className="font-mono text-amber-200">9876500005</strong>
                     </span>
                     <span>
                       Owner: <strong className="font-mono text-emerald-200">ADMIN</strong> /{' '}
@@ -108,19 +115,15 @@ export default function LoginPage() {
 
           {/* Right Login Card */}
           <div className="p-6 sm:p-10 lg:col-span-5 flex flex-col justify-center bg-white">
-            <div className="mb-6">
+            <div className="mb-5">
               <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                Secure Portal Access
+                {tab === 'admin' ? 'Admin Portal (Login Only)' : 'Farmer Portal'}
               </span>
               <h2 className="mt-2.5 text-2xl font-extrabold text-slate-900">
                 Login to Your Account
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Apna role chunein aur credentials enter karein
-              </p>
             </div>
 
-            {/* Segmented Switcher */}
             <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1.5">
               <button
                 type="button"
@@ -152,8 +155,15 @@ export default function LoginPage() {
               </button>
             </div>
 
+            {resetSuccess && tab === 'farmer' && !error && (
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                Naya PIN set ho gaya! Ab aap login kar sakte hain.
+              </div>
+            )}
+
             {error && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-semibold text-red-700">
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs sm:text-sm font-semibold text-red-700">
                 <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -179,9 +189,17 @@ export default function LoginPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600">
-                      Secret PIN (4–6 Digits)
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="block text-xs font-bold uppercase tracking-wide text-slate-600">
+                        Secret PIN (4–6 Digits)
+                      </label>
+                      <Link
+                        to="/forgot-pin"
+                        className="text-xs font-bold text-blue-600 hover:underline"
+                      >
+                        Forgot PIN?
+                      </Link>
+                    </div>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-3.5 h-5 w-5 text-blue-500" />
                       <input
@@ -194,9 +212,6 @@ export default function LoginPage() {
                         className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-base text-slate-900 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10"
                       />
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-500">
-                      PIN bhool jaane par Dairy Owner se reset karwayein.
-                    </p>
                   </div>
                 </>
               ) : (
@@ -245,10 +260,19 @@ export default function LoginPage() {
                 {!loading && <ArrowRight className="h-5 w-5" />}
               </button>
             </form>
+
+            {tab === 'farmer' && (
+              <div className="mt-5 border-t border-slate-100 pt-4 text-center text-xs text-slate-600">
+                Pehli baar account link kar rahe hain?{' '}
+                <Link to="/register" className="font-extrabold text-blue-600 hover:underline">
+                  Register with OTP
+                </Link>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Bottom 3 Feature Strip matching Mockup */}
+        {/* Bottom 3 Feature Strip */}
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <div className="flex items-center gap-3.5 rounded-2xl bg-white/90 px-5 py-4 shadow-card border border-white backdrop-blur-sm">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -276,7 +300,7 @@ export default function LoginPage() {
             </div>
             <div>
               <div className="text-sm font-extrabold text-slate-900">Easy Access</div>
-              <div className="text-xs text-slate-500">Simple mobile-first PIN security</div>
+              <div className="text-xs text-slate-500">OTP verified farmer account</div>
             </div>
           </div>
         </div>

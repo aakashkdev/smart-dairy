@@ -8,6 +8,7 @@ import { Collection } from '../models/Collection.js';
 import { Ledger } from '../models/Ledger.js';
 import { Dispatch } from '../models/Dispatch.js';
 import { AuditLog } from '../models/AuditLog.js';
+import { OtpChallenge } from '../models/OtpChallenge.js';
 import { getTodayDateStr, getCycleInfo } from '../utils/cycleUtils.js';
 import { round1, round2, lookupRateFromChart, calculateMilkAmount } from '../utils/rateUtils.js';
 
@@ -45,6 +46,7 @@ export async function runSeed({ forceReset = true } = {}) {
       Ledger.deleteMany({}),
       Dispatch.deleteMany({}),
       AuditLog.deleteMany({}),
+      OtpChallenge.deleteMany({}),
     ]);
   }
 
@@ -117,6 +119,25 @@ export async function runSeed({ forceReset = true } = {}) {
       mustChangePin: false,
       joinedOn: dateMinusDays(today, 30),
     },
+    {
+      farmerCode: 'F005',
+      name: 'Anita Kumari',
+      mobile: '9876500005',
+      village: 'Rampur',
+      openingBalance: 450,
+      openingBalanceRemark: 'Opening milk due',
+      skipLogin: true, // Ready to test Farmer Self-Registration + OTP linking
+      joinedOn: dateMinusDays(today, 20),
+    },
+    {
+      farmerCode: 'F006',
+      name: 'Bhola Prasad',
+      mobile: '',
+      village: 'Sitapur',
+      openingBalance: 0,
+      skipLogin: true, // Ready to test Admin-assisted mobile registration
+      joinedOn: dateMinusDays(today, 10),
+    },
   ];
 
   const farmersByCode = new Map();
@@ -125,6 +146,7 @@ export async function runSeed({ forceReset = true } = {}) {
       farmerCode: spec.farmerCode,
       name: spec.name,
       mobile: spec.mobile,
+      mobileVerifiedByAdmin: Boolean(spec.mobile),
       village: spec.village,
       isActive: true,
       openingBalance: spec.openingBalance,
@@ -134,16 +156,18 @@ export async function runSeed({ forceReset = true } = {}) {
     });
     farmersByCode.set(spec.farmerCode, farmer);
 
-    await User.create({
-      username: farmer.farmerCode,
-      role: 'farmer',
-      name: farmer.name,
-      farmerId: farmer._id,
-      farmerCode: farmer.farmerCode,
-      passwordHash: pinHash,
-      mustChangePin: spec.mustChangePin,
-      isActive: true,
-    });
+    if (!spec.skipLogin) {
+      await User.create({
+        username: farmer.farmerCode,
+        role: 'farmer',
+        name: farmer.name,
+        farmerId: farmer._id,
+        farmerCode: farmer.farmerCode,
+        passwordHash: pinHash,
+        mustChangePin: spec.mustChangePin,
+        isActive: true,
+      });
+    }
 
     if (spec.openingBalance !== 0) {
       const openDate = dateMinusDays(today, 15);

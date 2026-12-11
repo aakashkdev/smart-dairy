@@ -15,6 +15,20 @@ const router = express.Router();
 
 router.use(authenticate, requireRole('admin'));
 
+function normalizeMobile(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function computeAccountStatus(farmer, login, now = new Date()) {
+  if (login?.lockUntil && new Date(login.lockUntil) > now) return 'locked';
+  if (login && login.mustChangePin) return 'temp_pin';
+  if (login) return 'linked';
+  if (!farmer.mobile) return 'no_mobile';
+  return 'unlinked';
+}
+
 router.get(
   '/',
   asyncHandler(async (req, res) => {
@@ -49,6 +63,7 @@ router.get(
         hasLogin: Boolean(login),
         mustChangePin: Boolean(login?.mustChangePin),
         isLocked: Boolean(login?.lockUntil && new Date(login.lockUntil) > now),
+        accountStatus: computeAccountStatus(f, login, now),
       };
     });
 
@@ -77,6 +92,7 @@ router.get(
         hasLogin: Boolean(login),
         mustChangePin: Boolean(login?.mustChangePin),
         isLocked: Boolean(login?.lockUntil && new Date(login.lockUntil) > new Date()),
+        accountStatus: computeAccountStatus(farmer, login),
       },
     });
   })
@@ -87,7 +103,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const farmerCode = String(req.body.farmerCode || '').trim().toUpperCase();
     const name = String(req.body.name || '').trim();
-    const mobile = String(req.body.mobile || '').trim();
+    const mobile = normalizeMobile(req.body.mobile);
     const village = String(req.body.village || '').trim();
     const joinedOn = req.body.joinedOn || getTodayDateStr();
     const openingBalance = round2(Number(req.body.openingBalance || 0));
@@ -95,13 +111,13 @@ router.post(
     const openingBalanceRemark = String(req.body.openingBalanceRemark || '').trim();
     const temporaryPin = String(req.body.temporaryPin || '').trim();
 
-    if (!farmerCode || !name || !mobile || !village) {
-      throw new AppError('Farmer Code, Name, Mobile aur Village sabhi bharna zaroori hai.', 400);
+    if (!farmerCode || !name || !village) {
+      throw new AppError('Farmer Code, Name aur Village bharna zaroori hai.', 400);
     }
     if (!/^[A-Z0-9_-]{2,20}$/.test(farmerCode)) {
       throw new AppError('Farmer Code mein sirf letters aur numbers (e.g. F012) hone chahiye.', 400);
     }
-    if (!/^\d{10}$/.test(mobile)) {
+    if (mobile && !/^\d{10}$/.test(mobile)) {
       throw new AppError('Mobile number 10 ankon ka hona chahiye.', 400);
     }
     if (!isValidDateStr(joinedOn) || !isValidDateStr(openingBalanceDate)) {
@@ -123,6 +139,8 @@ router.post(
             farmerCode,
             name,
             mobile,
+            mobileVerifiedByAdmin: Boolean(mobile),
+            mobileUpdatedAt: mobile ? new Date() : null,
             village,
             isActive: true,
             openingBalance,
@@ -183,20 +201,22 @@ router.post(
         action: 'FARMER_CREATED',
         entityType: 'Farmer',
         entityId: farmer._id,
-        details: { farmerCode, name, openingBalance, hasLogin: Boolean(temporaryPin) },
+        details: { farmerCode, name, mobileRegistered: Boolean(mobile), openingBalance, hasLogin: Boolean(temporaryPin) },
         session,
       });
 
       return farmer;
     });
 
+    const fObj = createdFarmer.toObject();
     res.status(201).json({
       message: `Farmer ${createdFarmer.farmerCode} safalta se add ho gaya.`,
       farmer: {
-        ...createdFarmer.toObject(),
+        ...fObj,
         currentBalance: openingBalance,
         hasLogin: Boolean(temporaryPin),
         mustChangePin: Boolean(temporaryPin),
+        accountStatus: temporaryPin ? 'temp_pin' : mobile ? 'unlinked' : 'no_mobile',
       },
     });
   })
@@ -211,23 +231,38 @@ router.put(
     }
 
     const name = req.body.name !== undefined ? String(req.body.name).trim() : farmer.name;
-    const mobile = req.body.mobile !== undefined ? String(req.body.mobile).trim() : farmer.mobile;
+    const mobile = req.body.mobile !== undefined ? normalizeMobile(req.body.mobile) : farmer.mobile;
     const village = req.body.village !== undefined ? String(req.body.village).trim() : farmer.village;
     const isActive = req.body.isActive !== undefined ? Boolean(req.body.isActive) : farmer.isActive;
+    const identityVerified = Boolean(req.body.identityVerified);
 
-    if (!name || !mobile || !village) {
-      throw new AppError('Name, Mobile aur Village khali nahi ho sakte.', 400);
+    if (!name || !village) {
+      throw new AppError('Name aur Village khali nahi ho sakte.', 400);
     }
-    if (!/^\d{10}$/.test(mobile)) {
+    if (mobile && !/^\d{10}$/.test(mobile)) {
       throw new AppError('Mobile number 10 ankon ka hona chahiye.', 400);
     }
 
-    const before = { name: farmer.name, mobile: farmer.mobile, village: farmer.village, isActive: farmer.isActive };
+    const mobileChanged = mobile !== (farmer.mobile || '');
+    if (mobileChanged && req.body.identityVerified === false) {
+      throw new AppError('Mobile number update karne se pehle farmer identity verify karein.', 400);
+    }
+
+    const before = {
+      name: farmer.name,
+      mobile: farmer.mobile,
+      village: farmer.village,
+      isActive: farmer.isActive,
+    };
 
     farmer.name = name;
     farmer.mobile = mobile;
     farmer.village = village;
     farmer.isActive = isActive;
+    if (mobileChanged) {
+      farmer.mobileVerifiedByAdmin = Boolean(mobile) && (identityVerified || req.body.identityVerified === undefined);
+      farmer.mobileUpdatedAt = new Date();
+    }
     await farmer.save();
 
     await User.updateOne(
@@ -237,16 +272,35 @@ router.put(
 
     await recordAudit({
       actor: req.user,
-      action: 'FARMER_UPDATED',
+      action: mobileChanged ? 'FARMER_MOBILE_UPDATED' : 'FARMER_UPDATED',
       entityType: 'Farmer',
       entityId: farmer._id,
-      details: { farmerCode: farmer.farmerCode, before, after: { name, mobile, village, isActive } },
+      details: {
+        farmerCode: farmer.farmerCode,
+        before,
+        after: { name, mobile, village, isActive },
+        identityVerified: mobileChanged ? farmer.mobileVerifiedByAdmin : undefined,
+      },
     });
 
-    const currentBalance = await computeFarmerBalance(farmer._id);
+    const [currentBalance, login] = await Promise.all([
+      computeFarmerBalance(farmer._id),
+      User.findOne({ farmerId: farmer._id, role: 'farmer' })
+        .select('mustChangePin lockUntil isActive')
+        .lean(),
+    ]);
+
     res.json({
-      message: 'Farmer details update ho gayi.',
-      farmer: { ...farmer.toObject(), currentBalance },
+      message: mobileChanged
+        ? 'Farmer details aur registered mobile number update ho gaye.'
+        : 'Farmer details update ho gayi.',
+      farmer: {
+        ...farmer.toObject(),
+        currentBalance,
+        hasLogin: Boolean(login),
+        mustChangePin: Boolean(login?.mustChangePin),
+        accountStatus: computeAccountStatus(farmer, login),
+      },
     });
   })
 );

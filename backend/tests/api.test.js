@@ -13,6 +13,7 @@ import { Collection } from '../src/models/Collection.js';
 import { Ledger } from '../src/models/Ledger.js';
 import { Dispatch } from '../src/models/Dispatch.js';
 import { AuditLog } from '../src/models/AuditLog.js';
+import { OtpChallenge } from '../src/models/OtpChallenge.js';
 import { getCycleInfo } from '../src/utils/cycleUtils.js';
 
 const TEST_DB_URI = 'mongodb://127.0.0.1:27017/smart_dairy_test';
@@ -29,6 +30,7 @@ test.before(async () => {
     Ledger.deleteMany({}),
     Dispatch.deleteMany({}),
     AuditLog.deleteMany({}),
+    OtpChallenge.deleteMany({}),
   ]);
 
   const adminHash = await bcrypt.hash('admin123', 10);
@@ -354,4 +356,143 @@ test('Sudha Dairy dispatch flags quantity mismatch vs collected milk', async () 
   assert.equal(disp.body.dispatch.collectedLitresSnapshot, 70);
   assert.equal(disp.body.dispatch.differenceLitres, -1.5);
   assert.equal(disp.body.dispatch.status, 'flagged');
+});
+
+test('Admin self-registration is not allowed', async () => {
+  const res = await request(app).post('/api/auth/admin/register').send({
+    username: 'HACKER',
+    password: 'password123',
+  });
+  assert.equal(res.status, 404);
+});
+
+test('Farmer registration verifies stored mobile, rejects mismatch/missing mobile, enforces OTP expiry & attempt limits, links once, and isolates data', async () => {
+  // 1. Create farmer F201 WITHOUT mobile (admin-assisted case)
+  const createF201 = await request(app)
+    .post('/api/farmers')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F201',
+      name: 'Anita Devi',
+      mobile: '',
+      village: 'Rampur',
+    });
+  assert.equal(createF201.status, 201);
+  assert.equal(createF201.body.farmer.accountStatus, 'no_mobile');
+
+  // Self-registration fails when no mobile is in farmer record
+  const noMobileRes = await request(app)
+    .post('/api/auth/farmer/register/request-otp')
+    .send({ farmerCode: 'F201', mobile: '9988776655' });
+  assert.equal(noMobileRes.status, 400);
+  assert.equal(noMobileRes.body.code, 'ADMIN_ASSISTANCE_REQUIRED');
+
+  // 2. Admin updates mobile after verification
+  const updateMobile = await request(app)
+    .put(`/api/farmers/${createF201.body.farmer._id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      mobile: '9988776655',
+      identityVerified: true,
+    });
+  assert.equal(updateMobile.status, 200);
+  assert.equal(updateMobile.body.farmer.accountStatus, 'unlinked');
+
+  // 3. Mobile mismatch is rejected and never sends OTP
+  const mismatch = await request(app)
+    .post('/api/auth/farmer/register/request-otp')
+    .send({ farmerCode: 'F201', mobile: '9999999999' });
+  assert.equal(mismatch.status, 403);
+  assert.equal(mismatch.body.code, 'MOBILE_MISMATCH');
+  assert.equal(mismatch.body.demoOtp, undefined);
+
+  // 4. Matching mobile sends OTP
+  const reqOtp = await request(app)
+    .post('/api/auth/farmer/register/request-otp')
+    .send({ farmerCode: 'F201', mobile: '9988776655' });
+  assert.equal(reqOtp.status, 200);
+  assert.ok(reqOtp.body.challengeId);
+  assert.ok(reqOtp.body.demoOtp);
+
+  // 5. Expired OTP is rejected
+  await OtpChallenge.updateOne(
+    { _id: reqOtp.body.challengeId },
+    { $set: { expiresAt: new Date(Date.now() - 60000) } }
+  );
+  const expiredVerify = await request(app)
+    .post('/api/auth/farmer/register/verify-otp')
+    .send({ challengeId: reqOtp.body.challengeId, otp: reqOtp.body.demoOtp });
+  assert.equal(expiredVerify.status, 400);
+  assert.equal(expiredVerify.body.code, 'OTP_EXPIRED');
+
+  // Restore expiry and test wrong OTP attempt limit (5 attempts)
+  await OtpChallenge.updateOne(
+    { _id: reqOtp.body.challengeId },
+    { $set: { expiresAt: new Date(Date.now() + 300000), attempts: 0 } }
+  );
+  for (let i = 0; i < 4; i += 1) {
+    const badOtp = await request(app)
+      .post('/api/auth/farmer/register/verify-otp')
+      .send({ challengeId: reqOtp.body.challengeId, otp: '000000' });
+    assert.equal(badOtp.status, 401);
+  }
+  const lockedOtp = await request(app)
+    .post('/api/auth/farmer/register/verify-otp')
+    .send({ challengeId: reqOtp.body.challengeId, otp: '000000' });
+  assert.equal(lockedOtp.status, 429);
+  assert.equal(lockedOtp.body.code, 'OTP_ATTEMPTS_EXCEEDED');
+
+  // Reset attempts to verify with valid OTP
+  await OtpChallenge.updateOne(
+    { _id: reqOtp.body.challengeId },
+    { $set: { attempts: 0 } }
+  );
+  const validVerify = await request(app)
+    .post('/api/auth/farmer/register/verify-otp')
+    .send({ challengeId: reqOtp.body.challengeId, otp: reqOtp.body.demoOtp });
+  assert.equal(validVerify.status, 200);
+  assert.ok(validVerify.body.verificationToken);
+
+  // 6. Complete registration -> creates linked User and returns auth token
+  const completeRes = await request(app)
+    .post('/api/auth/farmer/register/complete')
+    .send({ verificationToken: validVerify.body.verificationToken, pin: '7890' });
+  assert.equal(completeRes.status, 201);
+  assert.ok(completeRes.body.token);
+  assert.equal(completeRes.body.user.farmerCode, 'F201');
+
+  // 7. Linked farmer accesses own dashboard & is isolated from other farmers
+  const dashRes = await request(app)
+    .get('/api/portal/dashboard')
+    .set('Authorization', `Bearer ${completeRes.body.token}`);
+  assert.equal(dashRes.status, 200);
+  assert.equal(dashRes.body.farmer.farmerCode, 'F201');
+
+  // Duplicate linking attempt is rejected
+  const dupLink = await request(app)
+    .post('/api/auth/farmer/register/request-otp')
+    .send({ farmerCode: 'F201', mobile: '9988776655' });
+  assert.equal(dupLink.status, 409);
+  assert.equal(dupLink.body.code, 'ACCOUNT_ALREADY_LINKED');
+
+  // 8. Forgot PIN with OTP verification
+  const forgotReq = await request(app)
+    .post('/api/auth/farmer/forgot-pin/request-otp')
+    .send({ farmerCode: 'F201', mobile: '9988776655' });
+  assert.equal(forgotReq.status, 200);
+
+  const forgotVerify = await request(app)
+    .post('/api/auth/farmer/forgot-pin/verify-otp')
+    .send({ challengeId: forgotReq.body.challengeId, otp: forgotReq.body.demoOtp });
+  assert.equal(forgotVerify.status, 200);
+
+  const forgotReset = await request(app)
+    .post('/api/auth/farmer/forgot-pin/reset')
+    .send({ resetToken: forgotVerify.body.resetToken, newPin: '6543' });
+  assert.equal(forgotReset.status, 200);
+
+  const loginNewPin = await request(app)
+    .post('/api/auth/farmer/login')
+    .send({ farmerCode: 'F201', pin: '6543' });
+  assert.equal(loginNewPin.status, 200);
 });

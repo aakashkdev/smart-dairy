@@ -16,8 +16,16 @@ const farmerSchema = new mongoose.Schema(
     },
     mobile: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
+    },
+    mobileVerifiedByAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    mobileUpdatedAt: {
+      type: Date,
+      default: null,
     },
     village: {
       type: String,
