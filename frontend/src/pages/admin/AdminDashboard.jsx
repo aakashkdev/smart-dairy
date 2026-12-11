@@ -9,6 +9,10 @@ import {
   AlertCircle,
   ArrowUpRight,
   Calendar,
+  TrendingUp,
+  TrendingDown,
+  UserX,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -164,6 +168,180 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Rule-Based Admin Dashboard Insights */}
+      {data?.insights && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-extrabold text-slate-900">
+              Admin Insights ({formatDateIN(data.insights.date)})
+            </h2>
+            <span className="text-xs font-semibold text-slate-500">
+              Live database calculations
+            </span>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* 1. Today vs 7-Day Average */}
+            <div className="premium-card p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-slate-500">
+                  Aaj vs 7-Din Average
+                </span>
+                {data.insights.milkVs7DayAvg.diffPercent >= 0 ? (
+                  <TrendingUp className="h-5 w-5 text-emerald-600" />
+                ) : (
+                  <TrendingDown className="h-5 w-5 text-amber-600" />
+                )}
+              </div>
+              {data.insights.milkVs7DayAvg.hasEnoughData ? (
+                <>
+                  <div className="mt-2 flex items-baseline gap-2">
+                    <span className="text-2xl font-extrabold text-slate-900 num-tabular">
+                      {data.insights.milkVs7DayAvg.diffPercent > 0 ? '+' : ''}
+                      {data.insights.milkVs7DayAvg.diffPercent}%
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500">
+                      ({data.insights.milkVs7DayAvg.todayLitres} L vs {data.insights.milkVs7DayAvg.prev7AvgLitres} L/day)
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-slate-500">
+                    Period: {formatDateIN(data.insights.milkVs7DayAvg.periodStart)} – {formatDateIN(data.insights.milkVs7DayAvg.periodEnd)}
+                  </div>
+                </>
+              ) : (
+                <div className="mt-2 text-sm font-semibold text-slate-500">
+                  Abhi data kam hai ({formatDateIN(data.insights.milkVs7DayAvg.periodStart)} – {formatDateIN(data.insights.milkVs7DayAvg.periodEnd)})
+                </div>
+              )}
+            </div>
+
+            {/* 2. Today's Dispatch Difference */}
+            <div className="premium-card p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-slate-500">
+                  Aaj ke Dispatch mein Farq
+                </span>
+                <Truck className="h-5 w-5 text-teal-700" />
+              </div>
+              {data.insights.dispatchDiff.dispatchCount > 0 ? (
+                <>
+                  <div
+                    className={`mt-2 text-2xl font-extrabold num-tabular ${
+                      Math.abs(data.insights.dispatchDiff.differenceLitres) > 0.01
+                        ? 'text-red-600'
+                        : 'text-emerald-700'
+                    }`}
+                  >
+                    {data.insights.dispatchDiff.differenceLitres > 0 ? '+' : ''}
+                    {data.insights.dispatchDiff.differenceLitres} Ltr
+                  </div>
+                  <div className="mt-1.5 text-xs text-slate-500">
+                    Collected {data.insights.dispatchDiff.collectedLitres} L • Dispatched {data.insights.dispatchDiff.dispatchedLitres} L
+                    {data.insights.dispatchDiff.flaggedCount > 0 && (
+                      <span className="ml-1 font-bold text-red-600">
+                        ({data.insights.dispatchDiff.flaggedCount} flagged)
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 text-[11px] text-slate-400">
+                    Date: {formatDateIN(data.insights.dispatchDiff.date)}
+                  </div>
+                </>
+              ) : (
+                <div className="mt-2 text-sm font-semibold text-slate-500">
+                  Abhi data kam hai (Date: {formatDateIN(data.insights.dispatchDiff.date)})
+                </div>
+              )}
+            </div>
+
+            {/* 3. Today's Quality Anomaly Alerts */}
+            <div className="premium-card p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-slate-500">
+                  Aaj ki Quality Alerts
+                </span>
+                <AlertTriangle className="h-5 w-5 text-amber-600" />
+              </div>
+              <div className="mt-2 text-2xl font-extrabold text-slate-900 num-tabular">
+                {data.insights.anomalyAlerts.count} Alerts
+              </div>
+              {data.insights.anomalyAlerts.count > 0 ? (
+                <div className="mt-2 max-h-20 overflow-y-auto space-y-1 text-xs">
+                  {data.insights.anomalyAlerts.items.map((a) => (
+                    <div key={a._id} className="rounded-lg bg-amber-50 px-2.5 py-1 text-amber-900">
+                      <strong>{a.farmerCode}</strong> ({a.session}): Fat {a.fat}%, SNF {a.snf}%
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-1.5 text-xs text-slate-500">
+                  Date: {formatDateIN(data.insights.anomalyAlerts.date)} • Koi anomaly nahi
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Absent Active Farmers & Top 5 Pending Dues */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="premium-card p-5">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <UserX className="h-4 w-4 text-amber-600" />
+                    Aaj Nahi Aaye Active Kisan ({data.insights.absentFarmers.count} / {data.insights.absentFarmers.totalActive})
+                  </h3>
+                  <p className="text-[11px] text-slate-500">Date: {formatDateIN(data.insights.absentFarmers.date)}</p>
+                </div>
+              </div>
+              {data.insights.absentFarmers.totalActive === 0 ? (
+                <p className="text-sm text-slate-500">Abhi data kam hai</p>
+              ) : data.insights.absentFarmers.count === 0 ? (
+                <p className="text-sm font-semibold text-emerald-700">Sabhi active kisan aaj aaye hain.</p>
+              ) : (
+                <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 text-xs">
+                  {data.insights.absentFarmers.farmers.map((f) => (
+                    <div key={f._id} className="flex items-center justify-between py-2">
+                      <span>
+                        <strong className="text-emerald-800">{f.farmerCode}</strong> — {f.name}
+                      </span>
+                      <span className="text-slate-500">{f.village}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="premium-card p-5">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <IndianRupee className="h-4 w-4 text-red-600" />
+                    Sabse Zyada Baaki Top 5 Kisan
+                  </h3>
+                  <p className="text-[11px] text-slate-500">As of {formatDateIN(data.insights.topDueFarmers.asOfDate)}</p>
+                </div>
+              </div>
+              {data.insights.topDueFarmers.farmers.length === 0 ? (
+                <p className="text-sm text-slate-500">Abhi data kam hai (Koi baaki nahi)</p>
+              ) : (
+                <div className="space-y-2 text-xs">
+                  {data.insights.topDueFarmers.farmers.map((f, i) => (
+                    <div key={f.farmerCode} className="flex items-center justify-between rounded-xl bg-red-50/60 px-3 py-2 border border-red-100">
+                      <span>
+                        <strong>#{i + 1} {f.farmerCode}</strong> — {f.name} ({f.village})
+                      </span>
+                      <span className="font-extrabold text-red-700 num-tabular">
+                        {formatINR(f.balanceRupees)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Chart + Top Farmers */}
       <div className="grid gap-6 lg:grid-cols-3">

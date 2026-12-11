@@ -8,4 +8,5 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || 'smart_dairy_fallback_secret_change_me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  anomalyThresholdPercent: Number(process.env.ANOMALY_THRESHOLD_PERCENT) || 15,
 };

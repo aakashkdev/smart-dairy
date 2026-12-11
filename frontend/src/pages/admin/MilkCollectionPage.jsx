@@ -39,6 +39,8 @@ export default function MilkCollectionPage() {
 
   // Modals
   const [dupModal, setDupModal] = useState(null);
+  const [anomalyModal, setAnomalyModal] = useState(null);
+  const [dupConfirmedState, setDupConfirmedState] = useState(false);
   const [slipCollection, setSlipCollection] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
@@ -97,7 +99,7 @@ export default function MilkCollectionPage() {
       ? Math.round((Number(litres) * rateLookup.rate + Number.EPSILON) * 100) / 100
       : null;
 
-  const submitCollection = async (confirmDuplicate = false) => {
+  const submitCollection = async (confirmDuplicate = false, confirmAnomaly = false) => {
     setStatusMsg({ type: '', text: '' });
     setSaving(true);
     try {
@@ -112,9 +114,12 @@ export default function MilkCollectionPage() {
           snf: Number(snf),
           idempotencyKey,
           confirmDuplicate,
+          confirmAnomaly,
         },
       });
       setDupModal(null);
+      setAnomalyModal(null);
+      setDupConfirmedState(false);
       setStatusMsg({ type: 'success', text: res.message });
       setSlipCollection(res.collection);
       // Reset inputs & generate fresh idempotencyKey for next farmer
@@ -127,7 +132,12 @@ export default function MilkCollectionPage() {
       loadListAndSummary(date);
     } catch (err) {
       if (err.code === 'DUPLICATE_SESSION_CONFIRM_REQUIRED') {
+        setDupConfirmedState(false);
         setDupModal(err.message);
+      } else if (err.code === 'QUALITY_ANOMALY_CONFIRM_REQUIRED') {
+        setDupConfirmedState(confirmDuplicate);
+        setDupModal(null);
+        setAnomalyModal(err.details?.anomaly || { message: err.message });
       } else {
         setStatusMsg({ type: 'error', text: err.message });
       }
@@ -400,6 +410,11 @@ export default function MilkCollectionPage() {
                         <div className="text-xs text-slate-500">
                           F: {c.fat}% • S: {c.snf}% • {formatINR(c.rate)}/L
                         </div>
+                        {c.anomalyAlert?.hasAlert && (
+                          <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800 no-underline">
+                            <AlertTriangle className="h-3 w-3" /> Quality Alert
+                          </div>
+                        )}
                         {c.status === 'cancelled' && (
                           <div className="text-[11px] font-bold text-red-700 no-underline">
                             Cancelled: {c.cancelReason}
@@ -456,8 +471,33 @@ export default function MilkCollectionPage() {
         ]}
         confirmLabel="Haan, Doosri Entry Save Karein"
         loading={saving}
-        onConfirm={() => submitCollection(true)}
+        onConfirm={() => submitCollection(true, false)}
         onCancel={() => setDupModal(null)}
+      />
+
+      {/* Milk Quality Anomaly Warning Modal (Operator can proceed with "Theek hai, save karo") */}
+      <ConfirmModal
+        open={Boolean(anomalyModal)}
+        variant="warning"
+        title="Milk Quality Dhyan Dein"
+        message={anomalyModal?.message || ''}
+        details={[
+          { label: 'Farmer', value: `${farmerInfo?.name || ''} (${farmerCode})` },
+          { label: 'Current Reading', value: `Fat ${fat}% • SNF ${snf}%` },
+          ...(anomalyModal?.avgFat != null
+            ? [
+                {
+                  label: `30-Din Average (${anomalyModal.sampleCount} entries)`,
+                  value: `Fat ${anomalyModal.avgFat}% • SNF ${anomalyModal.avgSnf}%`,
+                },
+              ]
+            : []),
+        ]}
+        confirmLabel="Theek hai, save karo"
+        cancelLabel="Reading Check Karein"
+        loading={saving}
+        onConfirm={() => submitCollection(dupConfirmedState, true)}
+        onCancel={() => setAnomalyModal(null)}
       />
 
       {/* Cancel with reason modal */}

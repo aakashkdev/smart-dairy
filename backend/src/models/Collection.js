@@ -91,6 +91,17 @@ const collectionSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    anomalyAlert: {
+      hasAlert: { type: Boolean, default: false },
+      type: { type: String, default: '' },
+      message: { type: String, default: '' },
+      avgFat: { type: Number, default: null },
+      avgSnf: { type: Number, default: null },
+      fatDiffPct: { type: Number, default: null },
+      snfDiffPct: { type: Number, default: null },
+      sampleCount: { type: Number, default: 0 },
+      acknowledged: { type: Boolean, default: false },
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

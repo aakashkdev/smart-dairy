@@ -34,16 +34,27 @@ router.get(
 
     const currentCycle = getCycleInfo(today);
 
+    // Previous 7 days range (today - 7 to today - 1)
+    const prev7StartDt = new Date(endDt);
+    prev7StartDt.setDate(prev7StartDt.getDate() - 7);
+    const prev7EndDt = new Date(endDt);
+    prev7EndDt.setDate(prev7EndDt.getDate() - 1);
+    const fmtDate = (d) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const prev7StartStr = fmtDate(prev7StartDt);
+    const prev7EndStr = fmtDate(prev7EndDt);
+
     const [
       todayCollections,
-      activeFarmersCount,
+      activeFarmers,
       balancesMap,
       todayDispatches,
       trendCollections,
       cycleTopAgg,
+      prev7Collections,
     ] = await Promise.all([
       Collection.find({ date: today, status: 'active' }).lean(),
-      Farmer.countDocuments({ isActive: true }),
+      Farmer.find({ isActive: true }).select('farmerCode name village mobile').sort({ farmerCode: 1 }).lean(),
       getAllFarmersBalancesMap(),
       Dispatch.find({ date: today }).sort({ dispatchTime: -1 }).lean(),
       Collection.find({ date: { $gte: start10Str, $lte: today }, status: 'active' }).lean(),
@@ -65,7 +76,12 @@ router.get(
         { $sort: { totalLitres: -1 } },
         { $limit: 5 },
       ]),
+      Collection.find({ date: { $gte: prev7StartStr, $lte: prev7EndStr }, status: 'active' })
+        .select('litres date')
+        .lean(),
     ]);
+
+    const activeFarmersCount = activeFarmers.length;
 
     let todayLitres = 0;
     let todayAmount = 0;
@@ -86,12 +102,81 @@ router.get(
       }
     }
 
-    let pendingDuesTotal = 0;
-    let totalAdvanceGiven = 0;
-    for (const bal of balancesMap.values()) {
-      if (bal > 0) pendingDuesTotal += bal;
-      if (bal < 0) totalAdvanceGiven += Math.abs(bal);
+    let pendingDuesPaise = 0;
+    let totalAdvancePaise = 0;
+    const dueEntriesPaise = [];
+    for (const [fId, bal] of balancesMap.entries()) {
+      const paise = Math.round(Number(bal || 0) * 100);
+      if (paise > 0) {
+        pendingDuesPaise += paise;
+        dueEntriesPaise.push({ farmerId: fId, balancePaise: paise });
+      }
+      if (paise < 0) totalAdvancePaise += Math.abs(paise);
     }
+    const pendingDuesTotal = pendingDuesPaise / 100;
+    const totalAdvanceGiven = totalAdvancePaise / 100;
+
+    // Insight 1: Today vs previous 7-day average
+    const prev7TotalLitres = round2(prev7Collections.reduce((s, c) => s + Number(c.litres || 0), 0));
+    const has7DayData = prev7Collections.length > 0 && prev7TotalLitres > 0;
+    const prev7AvgLitres = has7DayData ? round2(prev7TotalLitres / 7) : 0;
+    const milkDiffPct =
+      has7DayData && prev7AvgLitres > 0
+        ? round2(((todayLitres - prev7AvgLitres) / prev7AvgLitres) * 100)
+        : null;
+
+    // Insight 2: Active farmers who didn't come today
+    const todayFarmerIds = new Set(todayCollections.map((c) => String(c.farmer)));
+    const absentFarmers = activeFarmers.filter((f) => !todayFarmerIds.has(String(f._id)));
+
+    // Insight 3: Top 5 farmers with highest pending dues (integer paise)
+    const activeMap = new Map(activeFarmers.map((f) => [String(f._id), f]));
+    dueEntriesPaise.sort((a, b) => b.balancePaise - a.balancePaise);
+    const topDueIds = dueEntriesPaise.slice(0, 5);
+    const missingDueIds = topDueIds
+      .filter((d) => !activeMap.has(d.farmerId))
+      .map((d) => d.farmerId);
+    const extraDueDocs = missingDueIds.length
+      ? await Farmer.find({ _id: { $in: missingDueIds } }).select('farmerCode name village').lean()
+      : [];
+    for (const doc of extraDueDocs) {
+      activeMap.set(String(doc._id), doc);
+    }
+    const topDueFarmers = topDueIds.map((d) => {
+      const f = activeMap.get(d.farmerId);
+      return {
+        farmerCode: f?.farmerCode || '',
+        name: f?.name || '',
+        village: f?.village || '',
+        balancePaise: d.balancePaise,
+        balanceRupees: d.balancePaise / 100,
+      };
+    });
+
+    // Insight 4: Today's dispatch difference
+    const totalDispatchedToday = round2(
+      todayDispatches.reduce((s, d) => s + Number(d.dispatchedLitres || 0), 0)
+    );
+    const totalCollectedSnapshotToday = round2(
+      todayDispatches.reduce((s, d) => s + Number(d.collectedLitresSnapshot || 0), 0)
+    );
+    const dispatchDiffToday = round2(totalDispatchedToday - totalCollectedSnapshotToday);
+    const flaggedDispatchesToday = todayDispatches.filter((d) => d.status === 'flagged');
+
+    // Insight 5: Today's quality anomaly alerts
+    const todayAnomalies = todayCollections
+      .filter((c) => c.anomalyAlert?.hasAlert)
+      .map((c) => ({
+        _id: c._id,
+        farmerCode: c.farmerCode,
+        session: c.session,
+        fat: c.fat,
+        snf: c.snf,
+        type: c.anomalyAlert.type,
+        message: c.anomalyAlert.message,
+        avgFat: c.anomalyAlert.avgFat,
+        avgSnf: c.anomalyAlert.avgSnf,
+      }));
 
     // Build 10-day chart points
     const trendMap = new Map();
@@ -149,6 +234,41 @@ router.get(
       todayDispatches,
       trend: Array.from(trendMap.values()),
       topFarmers,
+      insights: {
+        date: today,
+        milkVs7DayAvg: {
+          hasEnoughData: has7DayData,
+          todayLitres: round2(todayLitres),
+          prev7AvgLitres,
+          diffPercent: milkDiffPct,
+          periodStart: prev7StartStr,
+          periodEnd: prev7EndStr,
+        },
+        absentFarmers: {
+          date: today,
+          count: absentFarmers.length,
+          totalActive: activeFarmersCount,
+          farmers: absentFarmers,
+        },
+        topDueFarmers: {
+          asOfDate: today,
+          totalPendingPaise: pendingDuesPaise,
+          farmers: topDueFarmers,
+        },
+        dispatchDiff: {
+          date: today,
+          dispatchCount: todayDispatches.length,
+          collectedLitres: totalCollectedSnapshotToday,
+          dispatchedLitres: totalDispatchedToday,
+          differenceLitres: dispatchDiffToday,
+          flaggedCount: flaggedDispatchesToday.length,
+        },
+        anomalyAlerts: {
+          date: today,
+          count: todayAnomalies.length,
+          items: todayAnomalies,
+        },
+      },
     });
   })
 );

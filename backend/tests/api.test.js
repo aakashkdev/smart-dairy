@@ -519,3 +519,154 @@ test('Farmer registration verifies stored mobile, rejects mismatch/missing mobil
   assert.equal(voiceToday.body.intent, 'today_milk');
   assert.ok(voiceToday.body.answerText.includes('0 लीटर'));
 });
+
+test('Milk Quality Anomaly Alert: no alert under 10 entries, excludes cancelled, alerts on >15% drop, saves on confirm, suppresses repeat prompt same day, and Admin Insights security', async () => {
+  // Create farmer F301
+  const f301Res = await request(app)
+    .post('/api/farmers')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F301',
+      name: 'Kisan Test',
+      mobile: '9111222333',
+      village: 'Lohra',
+    });
+  assert.equal(f301Res.status, 201);
+  const f301Id = f301Res.body.farmer._id;
+
+  // Configure rate chart effective 2026-12-01 with slabs for Fat 5.0 and Fat 3.5
+  const rcRes = await request(app)
+    .post('/api/rate-charts')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      name: 'Anomaly Test Chart',
+      effectiveFrom: '2026-12-10',
+      slabs: [
+        { fat: 5.0, snf: 8.5, rate: 60 },
+        { fat: 3.5, snf: 8.5, rate: 45 },
+      ],
+    });
+  assert.equal(rcRes.status, 201);
+  const rcId = rcRes.body.rateChart._id;
+
+  // Insert 5 CANCELLED entries with Fat 9.0 (must be ignored in 30-day average)
+  for (let i = 1; i <= 5; i += 1) {
+    await Collection.create({
+      date: `2026-12-0${i}`,
+      session: 'Morning',
+      farmer: f301Id,
+      farmerCode: 'F301',
+      litres: 5,
+      fat: 9.0,
+      snf: 8.5,
+      rate: 60,
+      amount: 300,
+      rateChartId: rcId,
+      cycleKey: '2026-12-C1',
+      status: 'cancelled',
+      cancelReason: 'Test cancelled',
+      slipNumber: `CAN-${i}`,
+    });
+  }
+
+  // Insert 9 ACTIVE entries with Fat 5.0 (< 10 active entries -> NO alert even on Fat 3.5)
+  for (let i = 1; i <= 9; i += 1) {
+    await Collection.create({
+      date: `2026-12-0${i}`,
+      session: 'Evening',
+      farmer: f301Id,
+      farmerCode: 'F301',
+      litres: 5,
+      fat: 5.0,
+      snf: 8.5,
+      rate: 60,
+      amount: 300,
+      rateChartId: rcId,
+      cycleKey: '2026-12-C1',
+      status: 'active',
+      slipNumber: `ACT-${i}`,
+    });
+  }
+
+  // 10th entry with Fat 3.5 (history has only 9 active entries -> NO alert yet)
+  const entry10 = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F301',
+      date: '2026-12-10',
+      session: 'Morning',
+      litres: 5,
+      fat: 3.5,
+      snf: 8.5,
+    });
+  assert.equal(entry10.status, 201);
+  assert.equal(entry10.body.collection.anomalyAlert.hasAlert, false);
+
+  // Now there are 10 active entries (avg Fat ~4.85). Adding Fat 3.5 on 2026-12-12 (>15% drop) MUST trigger 409 warning!
+  const alertRes = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F301',
+      date: '2026-12-12',
+      session: 'Morning',
+      litres: 6,
+      fat: 3.5,
+      snf: 8.5,
+    });
+  assert.equal(alertRes.status, 409);
+  assert.equal(alertRes.body.code, 'QUALITY_ANOMALY_CONFIRM_REQUIRED');
+  assert.ok(!alertRes.body.message.toLowerCase().includes('milawat'));
+
+  // Operator confirms ("Theek hai, save karo") -> saves with anomalyAlert recorded
+  const savedAnomaly = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F301',
+      date: '2026-12-12',
+      session: 'Morning',
+      litres: 6,
+      fat: 3.5,
+      snf: 8.5,
+      confirmAnomaly: true,
+    });
+  assert.equal(savedAnomaly.status, 201);
+  assert.equal(savedAnomaly.body.collection.anomalyAlert.hasAlert, true);
+
+  // Evening entry on same day for same farmer -> suppresses repeat prompt (201 directly)
+  const repeatSameDay = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F301',
+      date: '2026-12-12',
+      session: 'Evening',
+      litres: 4,
+      fat: 3.5,
+      snf: 8.5,
+    });
+  assert.equal(repeatSameDay.status, 201);
+  assert.equal(repeatSameDay.body.collection.anomalyAlert.hasAlert, true);
+
+  // Admin Dashboard Insights returns all 5 sections with integer paise
+  const dashInsights = await request(app)
+    .get('/api/reports/dashboard?date=2026-12-12')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(dashInsights.status, 200);
+  assert.ok(dashInsights.body.insights);
+  assert.equal(dashInsights.body.insights.anomalyAlerts.count, 2);
+  assert.equal(dashInsights.body.insights.milkVs7DayAvg.hasEnoughData, true);
+  assert.ok(Array.isArray(dashInsights.body.insights.absentFarmers.farmers));
+  assert.ok(Number.isInteger(dashInsights.body.insights.topDueFarmers.totalPendingPaise));
+
+  // Farmer role cannot access Admin Dashboard Insights
+  const f101Login = await request(app)
+    .post('/api/auth/farmer/login')
+    .send({ farmerCode: 'F101', pin: '4321' });
+  const farmerBlocked = await request(app)
+    .get('/api/reports/dashboard?date=2026-12-12')
+    .set('Authorization', `Bearer ${f101Login.body.token}`);
+  assert.equal(farmerBlocked.status, 403);
+});

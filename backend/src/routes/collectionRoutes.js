@@ -15,6 +15,7 @@ import {
   round2,
 } from '../utils/rateUtils.js';
 import { recordAudit } from '../utils/audit.js';
+import { evaluateMilkQualityAnomaly } from '../utils/anomalyUtils.js';
 
 const router = express.Router();
 
@@ -99,6 +100,7 @@ router.post(
     const snf = round1(Number(req.body.snf));
     const idempotencyKey = req.body.idempotencyKey ? String(req.body.idempotencyKey).trim() : undefined;
     const confirmDuplicate = Boolean(req.body.confirmDuplicate);
+    const confirmAnomaly = Boolean(req.body.confirmAnomaly);
 
     if (!farmerCode) {
       throw new AppError('Farmer Code daalna zaroori hai.', 400);
@@ -172,6 +174,46 @@ router.post(
     const cycle = getCycleInfo(date);
     const slipNumber = `SD-${date.replace(/-/g, '')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
+    // Rule-based Milk Quality Anomaly check (30-day active average, >= 10 entries, or out-of-range)
+    const anomaly = await evaluateMilkQualityAnomaly({
+      farmerId: farmer._id,
+      date,
+      fat,
+      snf,
+    });
+
+    if (anomaly.hasAlert && !anomaly.suppressPrompt && !confirmAnomaly) {
+      return res.status(409).json({
+        code: 'QUALITY_ANOMALY_CONFIRM_REQUIRED',
+        message: anomaly.message,
+        anomaly,
+      });
+    }
+
+    const anomalyAlertDoc = anomaly.hasAlert
+      ? {
+          hasAlert: true,
+          type: anomaly.type,
+          message: anomaly.message,
+          avgFat: anomaly.avgFat,
+          avgSnf: anomaly.avgSnf,
+          fatDiffPct: anomaly.fatDiffPct,
+          snfDiffPct: anomaly.snfDiffPct,
+          sampleCount: anomaly.sampleCount,
+          acknowledged: confirmAnomaly || anomaly.suppressPrompt,
+        }
+      : {
+          hasAlert: false,
+          type: '',
+          message: '',
+          avgFat: anomaly.avgFat,
+          avgSnf: anomaly.avgSnf,
+          fatDiffPct: anomaly.fatDiffPct,
+          snfDiffPct: anomaly.snfDiffPct,
+          sampleCount: anomaly.sampleCount,
+          acknowledged: false,
+        };
+
     const created = await withTransaction(async (dbSession) => {
       const [col] = await Collection.create(
         [
@@ -191,6 +233,7 @@ router.post(
             status: 'active',
             idempotencyKey,
             slipNumber,
+            anomalyAlert: anomalyAlertDoc,
             createdBy: req.user._id,
           },
         ],
