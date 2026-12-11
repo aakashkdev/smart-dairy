@@ -15,6 +15,7 @@ import { Ledger } from '../src/models/Ledger.js';
 import { Dispatch } from '../src/models/Dispatch.js';
 import { AuditLog } from '../src/models/AuditLog.js';
 import { OtpChallenge } from '../src/models/OtpChallenge.js';
+import { Counter } from '../src/models/Counter.js';
 import { getCycleInfo } from '../src/utils/cycleUtils.js';
 import { extractSlabsFromRows, parseRateChartFile } from '../src/utils/rateImportParser.js';
 
@@ -33,6 +34,7 @@ test.before(async () => {
     Dispatch.deleteMany({}),
     AuditLog.deleteMany({}),
     OtpChallenge.deleteMany({}),
+    Counter.deleteMany({}),
   ]);
 
   const adminHash = await bcrypt.hash('admin123', 10);
@@ -818,4 +820,75 @@ startxref
     .set('Authorization', `Bearer ${f101Login.body.token}`)
     .send({ name: 'Hack', effectiveFrom: '2026-12-01', slabs: [{ fat: 4.0, snf: 8.5, rate: 99 }] });
   assert.equal(farmerApprove.status, 403);
+});
+
+test('Milk Collection: sequential SD-YYYYMMDD-0001 receipt, integer paise, config range validation, and unauthorized role rejection', async () => {
+  // 1. Sequential receipt number & integer paise
+  const c1 = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F101',
+      date: '2026-12-26',
+      session: 'Morning',
+      litres: 5.5,
+      fat: 5.0,
+      snf: 8.5,
+      machineAmount: 357.5,
+    });
+  assert.equal(c1.status, 201);
+  assert.match(c1.body.collection.slipNumber, /^SD-20261226-0001$/);
+  assert.equal(c1.body.collection.ratePaise, 6500);
+  assert.equal(c1.body.collection.amountPaise, 35750);
+  assert.equal(c1.body.collection.amount, 357.5);
+  assert.equal(c1.body.collection.rateChartVersion, 'Sudha Jan/Late Dec Scheduled');
+
+  const c2 = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      farmerCode: 'F102',
+      date: '2026-12-26',
+      session: 'Morning',
+      litres: 2,
+      fat: 5.0,
+      snf: 8.5,
+    });
+  assert.equal(c2.status, 201);
+  assert.match(c2.body.collection.slipNumber, /^SD-20261226-0002$/);
+
+  // 2. Invalid litres, Fat, SNF rejected by config ranges
+  const badLitres = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ farmerCode: 'F101', date: '2026-12-26', session: 'Evening', litres: 600, fat: 5.0, snf: 8.5 });
+  assert.equal(badLitres.status, 400);
+
+  const badFat = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ farmerCode: 'F101', date: '2026-12-26', session: 'Evening', litres: 5, fat: 16.5, snf: 8.5 });
+  assert.equal(badFat.status, 400);
+
+  const badSnf = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ farmerCode: 'F101', date: '2026-12-26', session: 'Evening', litres: 5, fat: 5.0, snf: 3.0 });
+  assert.equal(badSnf.status, 400);
+
+  // 3. Unauthorized farmer user cannot create or cancel milk collection
+  const f101Login = await request(app)
+    .post('/api/auth/farmer/login')
+    .send({ farmerCode: 'F101', pin: '4321' });
+  const unauthCreate = await request(app)
+    .post('/api/collections')
+    .set('Authorization', `Bearer ${f101Login.body.token}`)
+    .send({ farmerCode: 'F101', date: '2026-12-26', session: 'Evening', litres: 5, fat: 5.0, snf: 8.5 });
+  assert.equal(unauthCreate.status, 403);
+
+  const unauthCancel = await request(app)
+    .post(`/api/collections/${c1.body.collection._id}/cancel`)
+    .set('Authorization', `Bearer ${f101Login.body.token}`)
+    .send({ reason: 'Unauthorized attempt' });
+  assert.equal(unauthCancel.status, 403);
 });

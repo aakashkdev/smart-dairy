@@ -48,15 +48,31 @@ const collectionSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    ratePaise: {
+      type: Number,
+      default: 0,
+    },
     amount: {
       type: Number,
       required: true,
       min: 0,
     },
+    amountPaise: {
+      type: Number,
+      default: 0,
+    },
+    machineAmount: {
+      type: Number,
+      default: null,
+    },
     rateChartId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'RateChart',
       required: true,
+    },
+    rateChartVersion: {
+      type: String,
+      default: '',
     },
     cycleKey: {
       type: String,
@@ -90,6 +106,7 @@ const collectionSchema = new mongoose.Schema(
     slipNumber: {
       type: String,
       required: true,
+      unique: true,
     },
     anomalyAlert: {
       hasAlert: { type: Boolean, default: false },

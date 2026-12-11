@@ -2,8 +2,16 @@ import { RateChart } from '../models/RateChart.js';
 import { sessionOpts } from '../config/db.js';
 import { AppError } from '../middleware/errorHandler.js';
 
+export function toPaise(rupees) {
+  return Math.round((Number(rupees || 0) + Number.EPSILON) * 100);
+}
+
+export function fromPaise(paise) {
+  return Math.round(Number(paise || 0)) / 100;
+}
+
 export function round2(val) {
-  return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
+  return fromPaise(toPaise(val));
 }
 
 export function round1(val) {
@@ -40,8 +48,12 @@ export function lookupRateFromChart(rateChart, fat, snf) {
   return round2(slab.rate);
 }
 
+export function calculateMilkAmountPaise(litres, ratePaise) {
+  return Math.round(Number(litres) * Number(ratePaise));
+}
+
 export function calculateMilkAmount(litres, rate) {
-  return round2(Number(litres) * Number(rate));
+  return fromPaise(calculateMilkAmountPaise(litres, toPaise(rate)));
 }
 
 export function validateAndNormalizeSlabs(rawSlabs) {

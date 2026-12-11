@@ -1,8 +1,9 @@
 import express from 'express';
-import crypto from 'crypto';
 import { Collection } from '../models/Collection.js';
 import { Farmer } from '../models/Farmer.js';
 import { Ledger } from '../models/Ledger.js';
+import { nextSequentialSlipNumber } from '../models/Counter.js';
+import { env } from '../config/env.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
 import { withTransaction, sessionOpts } from '../config/db.js';
@@ -10,7 +11,9 @@ import { getTodayDateStr, isValidDateStr, getCycleInfo } from '../utils/cycleUti
 import {
   getActiveRateChartForDate,
   lookupRateFromChart,
-  calculateMilkAmount,
+  toPaise,
+  fromPaise,
+  calculateMilkAmountPaise,
   round1,
   round2,
 } from '../utils/rateUtils.js';
@@ -111,12 +114,23 @@ router.post(
     if (!['Morning', 'Evening'].includes(sessionType)) {
       throw new AppError('Session Morning ya Evening chunein.', 400);
     }
-    if (!Number.isFinite(litres) || litres <= 0) {
-      throw new AppError('Milk quantity (Litres) 0 se zyada honi chahiye.', 400);
+    const { minLitres, maxLitres, minFat, maxFat, minSnf, maxSnf } = env.collectionRanges;
+    if (!Number.isFinite(litres) || litres < minLitres || litres > maxLitres) {
+      throw new AppError(
+        `Milk quantity (Litres) ${minLitres} se ${maxLitres} Ltr ke beech honi chahiye.`,
+        400
+      );
     }
-    if (!Number.isFinite(fat) || fat <= 0 || !Number.isFinite(snf) || snf <= 0) {
-      throw new AppError('Sahi Fat aur SNF reading daalein.', 400);
+    if (!Number.isFinite(fat) || fat < minFat || fat > maxFat) {
+      throw new AppError(`Fat % ${minFat} se ${maxFat} ke beech hona chahiye.`, 400);
     }
+    if (!Number.isFinite(snf) || snf < minSnf || snf > maxSnf) {
+      throw new AppError(`SNF % ${minSnf} se ${maxSnf} ke beech hona chahiye.`, 400);
+    }
+    const machineAmount =
+      req.body.machineAmount !== undefined && req.body.machineAmount !== null && req.body.machineAmount !== ''
+        ? round2(Number(req.body.machineAmount))
+        : null;
 
     // Prevent double-click duplicate submission via idempotency key
     if (idempotencyKey) {
@@ -170,9 +184,10 @@ router.post(
       );
     }
 
-    const amount = calculateMilkAmount(litres, rate);
+    const ratePaise = toPaise(rate);
+    const amountPaise = calculateMilkAmountPaise(litres, ratePaise);
+    const amount = fromPaise(amountPaise);
     const cycle = getCycleInfo(date);
-    const slipNumber = `SD-${date.replace(/-/g, '')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
     // Rule-based Milk Quality Anomaly check (30-day active average, >= 10 entries, or out-of-range)
     const anomaly = await evaluateMilkQualityAnomaly({
@@ -189,6 +204,8 @@ router.post(
         anomaly,
       });
     }
+
+    const slipNumber = await nextSequentialSlipNumber(date);
 
     const anomalyAlertDoc = anomaly.hasAlert
       ? {
@@ -227,8 +244,12 @@ router.post(
             fat,
             snf,
             rate,
+            ratePaise,
             amount,
+            amountPaise,
+            machineAmount,
             rateChartId: rateChart._id,
+            rateChartVersion: rateChart.name,
             cycleKey: cycle.cycleKey,
             status: 'active',
             idempotencyKey,
@@ -266,6 +287,7 @@ router.post(
         entityType: 'Collection',
         entityId: col._id,
         details: {
+          slipNumber,
           farmerCode: farmer.farmerCode,
           date,
           session: sessionType,
@@ -274,6 +296,9 @@ router.post(
           snf,
           rate,
           amount,
+          amountPaise,
+          machineAmount,
+          rateChartVersion: rateChart.name,
           duplicateConfirmed: confirmDuplicate,
         },
         session: dbSession,
