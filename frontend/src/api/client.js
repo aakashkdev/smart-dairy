@@ -23,8 +23,9 @@ export class ApiError extends Error {
 
 export async function apiRequest(path, options = {}) {
   const token = getStoredToken();
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {}),
   };
   if (token) {
@@ -34,7 +35,12 @@ export async function apiRequest(path, options = {}) {
   const res = await fetch(`/api${path}`, {
     ...options,
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body:
+      options.body !== undefined
+        ? isFormData
+          ? options.body
+          : JSON.stringify(options.body)
+        : undefined,
   });
 
   const text = await res.text();

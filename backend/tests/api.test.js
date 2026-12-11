@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import * as XLSX from 'xlsx';
 
 import { connectDB } from '../src/config/db.js';
 import { createApp } from '../src/app.js';
@@ -15,6 +16,7 @@ import { Dispatch } from '../src/models/Dispatch.js';
 import { AuditLog } from '../src/models/AuditLog.js';
 import { OtpChallenge } from '../src/models/OtpChallenge.js';
 import { getCycleInfo } from '../src/utils/cycleUtils.js';
+import { extractSlabsFromRows, parseRateChartFile } from '../src/utils/rateImportParser.js';
 
 const TEST_DB_URI = 'mongodb://127.0.0.1:27017/smart_dairy_test';
 let app;
@@ -669,4 +671,151 @@ test('Milk Quality Anomaly Alert: no alert under 10 entries, excludes cancelled,
     .get('/api/reports/dashboard?date=2026-12-12')
     .set('Authorization', `Bearer ${f101Login.body.token}`);
   assert.equal(farmerBlocked.status, 403);
+});
+
+test('Automatic Rate Chart Import (Excel, PDF, Image, invalid data), scheduled effective date, historical protection, and authorization', async () => {
+  // 1. Excel (.xlsx) upload & preview (Row Table format)
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Fat', 'SNF', 'Rate'],
+    [4.2, 8.5, 58.5],
+    [5.0, 8.5, 65.0],
+    [6.0, 9.0, 72.0],
+  ]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Rates');
+  const xlsxBuf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+  const excelPreview = await request(app)
+    .post('/api/rate-charts/import/preview')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('file', xlsxBuf, 'sudha-rates.xlsx');
+  assert.equal(excelPreview.status, 200);
+  assert.equal(excelPreview.body.slabs.length, 3);
+  assert.equal(excelPreview.body.errors.length, 0);
+  assert.equal(excelPreview.body.extractionMethod, 'xlsx-parser');
+
+  // 2. PDF upload & preview (valid minimal PDF with text stream)
+  const pdfText = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 95 >> stream
+BT /F1 12 Tf 20 150 Td (Fat SNF Rate) Tj 0 -20 Td (4.2 8.5 59.0) Tj 0 -20 Td (5.0 8.5 66.0) Tj ET
+endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000386 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+454
+%%EOF`;
+  const pdfPreview = await request(app)
+    .post('/api/rate-charts/import/preview')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('file', Buffer.from(pdfText, 'utf8'), 'sudha-chart.pdf');
+  assert.equal(pdfPreview.status, 200);
+  assert.equal(pdfPreview.body.extractionMethod, 'pdf-text-extract');
+  assert.equal(pdfPreview.body.slabs.length, 2);
+
+  // 3. Image (.png) OCR upload & preview (1x1 transparent PNG triggers tesseract-ocr cleanly and returns uncertain: true)
+  const minimalPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const imgPreview = await request(app)
+    .post('/api/rate-charts/import/preview')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('file', minimalPng, 'printed-chart.png');
+  assert.equal(imgPreview.status, 200);
+  assert.equal(imgPreview.body.extractionMethod, 'tesseract-ocr');
+  assert.equal(imgPreview.body.uncertain, true);
+
+  // 4. Invalid/incomplete CSV data & unsupported extension handling
+  const badCsv = Buffer.from('Fat,SNF,Rate\n0.2,8.5,50\n4.2,8.5,-10\n4.5,8.5,52', 'utf8');
+  const badPreview = await request(app)
+    .post('/api/rate-charts/import/preview')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('file', badCsv, 'bad.csv');
+  assert.equal(badPreview.status, 200);
+  assert.equal(badPreview.body.slabs.length, 1);
+  assert.equal(badPreview.body.errors.length, 2);
+  assert.equal(badPreview.body.uncertain, true);
+
+  const badExt = await request(app)
+    .post('/api/rate-charts/import/preview')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .attach('file', Buffer.from('hello'), 'notes.txt');
+  assert.equal(badExt.status, 400);
+
+  // Also test 2D Matrix extraction helper directly
+  const matrixExtract = extractSlabsFromRows([
+    ['Fat \\ SNF', '8.5', '9.0'],
+    ['4.0', '42', '46'],
+    ['6.0', '55', '60'],
+  ]);
+  assert.equal(matrixExtract.layout, 'matrix');
+  assert.equal(matrixExtract.slabs.length, 4);
+
+  // 5. Snapshot an existing farmer's collection & ledger before approving future rate chart
+  const beforeF102 = await request(app)
+    .get('/api/payments/ledger/F102')
+    .set('Authorization', `Bearer ${adminToken}`);
+  const balanceBeforeImport = beforeF102.body.currentBalance;
+
+  // Approve & schedule new chart for future date 2026-12-25
+  const approveRes = await request(app)
+    .post('/api/rate-charts/import/approve')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({
+      name: 'Sudha Jan/Late Dec Scheduled',
+      effectiveFrom: '2026-12-25',
+      effectiveTime: '06:00',
+      source: 'xlsx',
+      sourceFileName: 'sudha-rates.xlsx',
+      slabs: excelPreview.body.slabs,
+    });
+  assert.equal(approveRes.status, 201);
+  assert.equal(approveRes.body.rateChart.status, 'approved');
+  assert.ok(approveRes.body.rateChart.approvedAt);
+
+  // 6. Verify rate activates ONLY on 2026-12-25 (2026-12-15 still uses Anomaly Test Chart rate 60 for Fat 5.0/8.5)
+  const lookupBefore = await request(app)
+    .get('/api/rate-charts/lookup?date=2026-12-15&fat=5.0&snf=8.5')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(lookupBefore.status, 200);
+  assert.equal(lookupBefore.body.rate, 60);
+
+  const lookupOnEffective = await request(app)
+    .get('/api/rate-charts/lookup?date=2026-12-25&fat=5.0&snf=8.5')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(lookupOnEffective.status, 200);
+  assert.equal(lookupOnEffective.body.rate, 65);
+
+  // 7 & 8. Existing farmer ledger & old milk collection rates remain completely unchanged
+  const afterF102 = await request(app)
+    .get('/api/payments/ledger/F102')
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(afterF102.body.currentBalance, balanceBeforeImport);
+
+  // 9. Unauthorized users (farmer) cannot preview or approve rate charts
+  const f101Login = await request(app)
+    .post('/api/auth/farmer/login')
+    .send({ farmerCode: 'F101', pin: '4321' });
+  const farmerPreview = await request(app)
+    .post('/api/rate-charts/import/preview')
+    .set('Authorization', `Bearer ${f101Login.body.token}`)
+    .attach('file', xlsxBuf, 'sudha-rates.xlsx');
+  assert.equal(farmerPreview.status, 403);
+
+  const farmerApprove = await request(app)
+    .post('/api/rate-charts/import/approve')
+    .set('Authorization', `Bearer ${f101Login.body.token}`)
+    .send({ name: 'Hack', effectiveFrom: '2026-12-01', slabs: [{ fat: 4.0, snf: 8.5, rate: 99 }] });
+  assert.equal(farmerApprove.status, 403);
 });

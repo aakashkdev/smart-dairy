@@ -1,4 +1,5 @@
 import express from 'express';
+import multer from 'multer';
 import { RateChart } from '../models/RateChart.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { AppError, asyncHandler } from '../middleware/errorHandler.js';
@@ -6,20 +7,38 @@ import { getTodayDateStr, isValidDateStr } from '../utils/cycleUtils.js';
 import {
   getActiveRateChartForDate,
   lookupRateFromChart,
+  validateAndNormalizeSlabs,
+  compareRateCharts,
   round1,
-  round2,
 } from '../utils/rateUtils.js';
+import { parseRateChartFile } from '../utils/rateImportParser.js';
 import { recordAudit } from '../utils/audit.js';
 
 const router = express.Router();
+
+const ALLOWED_EXTENSIONS = new Set(['xlsx', 'xls', 'csv', 'pdf', 'jpg', 'jpeg', 'png']);
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB max
+  fileFilter: (_req, file, cb) => {
+    const ext = (file.originalname || '').split('.').pop().toLowerCase();
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+      return cb(new AppError('Sirf .xlsx, .csv, .pdf, .jpg, .png files hi upload ki ja sakti hain.', 400));
+    }
+    cb(null, true);
+  },
+});
 
 router.use(authenticate);
 
 router.get(
   '/',
   requireRole('admin'),
-  asyncHandler(async (req, res) => {
-    const charts = await RateChart.find().sort({ effectiveFrom: -1, createdAt: -1 }).lean();
+  asyncHandler(async (_req, res) => {
+    const charts = await RateChart.find()
+      .populate('approvedBy', 'name username')
+      .sort({ effectiveFrom: -1, effectiveTime: -1, createdAt: -1 })
+      .lean();
     res.json({ rateCharts: charts });
   })
 );
@@ -80,14 +99,67 @@ router.get(
   })
 );
 
+// Upload & Extract Preview (does NOT activate until Admin approves)
 router.post(
-  '/',
+  '/import/preview',
+  requireRole('admin'),
+  upload.single('file'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) {
+      throw new AppError('Kripya rate chart file (.xlsx, .csv, .pdf, .jpg, .png) upload karein.', 400);
+    }
+
+    const extracted = await parseRateChartFile({
+      buffer: req.file.buffer,
+      originalName: req.file.originalname,
+      mimeType: req.file.mimetype,
+    });
+
+    const today = getTodayDateStr();
+    const currentActive = await getActiveRateChartForDate(today);
+    const comparison = compareRateCharts(extracted.slabs, currentActive);
+
+    await recordAudit({
+      actor: req.user,
+      action: 'RATE_CHART_IMPORT_PREVIEWED',
+      entityType: 'RateChart',
+      details: {
+        fileName: req.file.originalname,
+        extractionMethod: extracted.extractionMethod,
+        extractedCount: extracted.slabs.length,
+        errorCount: extracted.errors.length,
+      },
+    });
+
+    res.json({
+      fileName: req.file.originalname,
+      fileSize: req.file.size,
+      extractionMethod: extracted.extractionMethod,
+      layout: extracted.layout,
+      uncertain: extracted.uncertain,
+      slabs: extracted.slabs,
+      errors: extracted.errors,
+      warnings: extracted.warnings,
+      rawTextSnippet: extracted.rawTextSnippet || '',
+      comparison,
+      uploadedAt: new Date().toISOString(),
+    });
+  })
+);
+
+// Approve & Activate Imported Rate Chart (re-validates all slabs on backend!)
+router.post(
+  '/import/approve',
   requireRole('admin'),
   asyncHandler(async (req, res) => {
     const name = String(req.body.name || '').trim();
     const effectiveFrom = String(req.body.effectiveFrom || getTodayDateStr()).trim();
+    const effectiveTime = String(req.body.effectiveTime || '00:00').trim();
     const notes = String(req.body.notes || '').trim();
-    const rawSlabs = req.body.slabs;
+    const source = String(req.body.source || 'import').trim();
+    const sourceFileName = String(req.body.sourceFileName || '').trim();
+    const extractionMethod = String(req.body.extractionMethod || 'import').trim();
+    const warnings = Array.isArray(req.body.warnings) ? req.body.warnings.map(String) : [];
 
     if (!name) {
       throw new AppError('Rate chart ka naam daalna zaroori hai.', 400);
@@ -95,30 +167,86 @@ router.post(
     if (!isValidDateStr(effectiveFrom)) {
       throw new AppError('Effective-from date YYYY-MM-DD honi chahiye.', 400);
     }
-    if (!Array.isArray(rawSlabs) || rawSlabs.length === 0) {
-      throw new AppError('Kam se kam ek Fat/SNF rate slab hona chahiye.', 400);
+    if (!/^\d{2}:\d{2}$/.test(effectiveTime)) {
+      throw new AppError('Effective time HH:MM format mein hona chahiye.', 400);
     }
 
-    const seen = new Set();
-    const slabs = [];
-    for (const row of rawSlabs) {
-      const fat = round1(Number(row.fat));
-      const snf = round1(Number(row.snf));
-      const rate = round2(Number(row.rate));
-      if (!Number.isFinite(fat) || !Number.isFinite(snf) || !Number.isFinite(rate) || fat <= 0 || snf <= 0 || rate <= 0) {
-        throw new AppError('Har slab mein valid Fat, SNF aur Rate (> 0) hona chahiye.', 400);
-      }
-      const key = `${fat.toFixed(1)}_${snf.toFixed(1)}`;
-      if (seen.has(key)) {
-        throw new AppError(`Duplicate slab: Fat ${fat} / SNF ${snf}`, 400);
-      }
-      seen.add(key);
-      slabs.push({ fat, snf, rate });
+    const slabs = validateAndNormalizeSlabs(req.body.slabs);
+    const now = new Date();
+
+    const chart = await RateChart.create({
+      name,
+      effectiveFrom,
+      effectiveTime,
+      status: 'approved',
+      source,
+      sourceFileName,
+      uploadedAt: req.body.uploadedAt ? new Date(req.body.uploadedAt) : now,
+      approvedAt: now,
+      approvedBy: req.user._id,
+      validationSummary: {
+        slabCount: slabs.length,
+        warnings,
+        extractionMethod,
+      },
+      slabs,
+      notes,
+      createdBy: req.user._id,
+    });
+
+    await recordAudit({
+      actor: req.user,
+      action: 'RATE_CHART_APPROVED',
+      entityType: 'RateChart',
+      entityId: chart._id,
+      details: {
+        name,
+        effectiveFrom,
+        effectiveTime,
+        source,
+        sourceFileName,
+        slabCount: slabs.length,
+      },
+    });
+
+    res.status(201).json({
+      message: `Rate chart "${name}" approve hokar ${effectiveFrom} (${effectiveTime}) se activate ho gaya. Purani milk entries aur payments nahi badlengi.`,
+      rateChart: chart,
+    });
+  })
+);
+
+// Existing manual/builder rate chart creation (preserved 100%)
+router.post(
+  '/',
+  requireRole('admin'),
+  asyncHandler(async (req, res) => {
+    const name = String(req.body.name || '').trim();
+    const effectiveFrom = String(req.body.effectiveFrom || getTodayDateStr()).trim();
+    const effectiveTime = String(req.body.effectiveTime || '00:00').trim();
+    const notes = String(req.body.notes || '').trim();
+    const slabs = validateAndNormalizeSlabs(req.body.slabs);
+
+    if (!name) {
+      throw new AppError('Rate chart ka naam daalna zaroori hai.', 400);
+    }
+    if (!isValidDateStr(effectiveFrom)) {
+      throw new AppError('Effective-from date YYYY-MM-DD honi chahiye.', 400);
     }
 
     const chart = await RateChart.create({
       name,
       effectiveFrom,
+      effectiveTime,
+      status: 'approved',
+      source: 'manual',
+      approvedAt: new Date(),
+      approvedBy: req.user._id,
+      validationSummary: {
+        slabCount: slabs.length,
+        warnings: [],
+        extractionMethod: 'manual',
+      },
       slabs,
       notes,
       createdBy: req.user._id,
