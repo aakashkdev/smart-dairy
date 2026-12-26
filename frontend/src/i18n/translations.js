@@ -100,6 +100,7 @@ export const translations = {
     projectAuthorContact: 'Project Author & Contact',
     builtBy: 'Built by',
     liveDemo: 'Live demo',
+    contact: 'Contact',
 
     // Portal Tables, Settlements & Forms
     morning: 'Morning',
@@ -237,6 +238,7 @@ export const translations = {
     projectAuthorContact: 'प्रोजेक्ट निर्माता व संपर्क',
     builtBy: 'निर्माता:',
     liveDemo: 'लाइव डेमो',
+    contact: 'संपर्क',
 
     // Portal Tables, Settlements & Forms
     morning: 'सुबह',

@@ -11,6 +11,8 @@ import {
   Sun,
   Moon,
   PhoneCall,
+  Mail,
+  ExternalLink,
   LayoutDashboard,
   BookOpen,
   SlidersHorizontal,
@@ -323,13 +325,65 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Compact Contact Strip */}
+      <section className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <div className="card-3d px-5 py-4 sm:px-6 sm:py-5 md:max-h-[120px] flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-1">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              {t('contact')}
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold" style={{ color: 'var(--text)' }}>
+              <span>Aakash Kumar</span>
+              <span className="opacity-40">·</span>
+              <a href="tel:+918217602336" className="inline-flex items-center gap-1 hover:text-emerald-600 transition">
+                <PhoneCall className="h-3.5 w-3.5 text-emerald-600" /> +91 8217602336
+              </a>
+            </div>
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              <a href="mailto:aakashk.dev@gmail.com" className="inline-flex items-center gap-1.5 hover:text-emerald-600 transition">
+                <Mail className="h-3.5 w-3.5 text-emerald-600" /> aakashk.dev@gmail.com
+              </a>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="https://github.com/aakashkdev"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition hover:border-emerald-400"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            >
+              GitHub <ExternalLink className="h-3 w-3 opacity-70" />
+            </a>
+            <a
+              href="https://linkedin.com/in/aakashkdev"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition hover:border-emerald-400"
+              style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--text)' }}
+            >
+              LinkedIn <ExternalLink className="h-3 w-3 opacity-70" />
+            </a>
+            <a
+              href="https://smart-dairy-do5t.onrender.com"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B3126] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0F5132]"
+            >
+              Live Demo <ExternalLink className="h-3 w-3 opacity-80" />
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* Dark Forest-Emerald Footer */}
       <footer className="mt-auto bg-gradient-to-b from-[#07261D] to-[#041712] text-white">
         <div className="h-1 w-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400" />
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="grid gap-5 md:grid-cols-12">
             {/* Brand Card */}
-            <div className="md:col-span-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2.5">
+            <div className="md:col-span-7 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2">
               <div className="flex items-center gap-2.5 font-extrabold text-white tracking-tight">
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
                   <Droplets className="h-4 w-4" />
@@ -342,7 +396,7 @@ export default function HomePage() {
             </div>
 
             {/* Center Timings Card */}
-            <div className="md:col-span-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2.5 text-xs">
+            <div className="md:col-span-5 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2 text-xs">
               <div className="flex items-center gap-2 font-extrabold uppercase tracking-wider text-emerald-300">
                 <Clock className="h-4 w-4" /> {t('collectionTimings')}
               </div>
@@ -355,52 +409,40 @@ export default function HomePage() {
                 <span>{t('eveningTiming')}</span>
               </div>
             </div>
-
-            {/* Contact Card */}
-            <div className="md:col-span-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2.5 text-xs">
-              <div className="font-extrabold uppercase tracking-wider text-emerald-300">
-                {t('projectAuthorContact')}
-              </div>
-              <div className="font-semibold text-white">Aakash Kumar</div>
-              <a
-                href="tel:+918217602336"
-                aria-label="Call Aakash Kumar"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500/20 px-3 py-1.5 font-bold text-emerald-200 ring-1 ring-emerald-400/30 transition hover:bg-emerald-500/30"
-              >
-                <PhoneCall className="h-3.5 w-3.5" /> +91 8217602336
-              </a>
-            </div>
           </div>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-white/10 pt-5 text-center text-xs text-emerald-100/75">
-            <span>{t('builtBy')} <strong className="text-white">Aakash Kumar</strong></span>
-            <span>·</span>
-            <a
-              href="https://github.com/aakashkdev"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
-            >
-              github.com/aakashkdev
-            </a>
-            <span>·</span>
-            <a
-              href="https://linkedin.com/in/aakashkdev"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
-            >
-              linkedin.com/in/aakashkdev
-            </a>
-            <span>·</span>
-            <a
-              href="https://smart-dairy-do5t.onrender.com"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
-            >
-              {t('liveDemo')}
-            </a>
+          <div className="mt-6 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-5 text-center text-xs text-emerald-100/75 sm:flex-row">
+            <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+              <span>{t('builtBy')} <strong className="text-white">Aakash Kumar</strong></span>
+              <span>·</span>
+              <a
+                href="https://github.com/aakashkdev"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
+              >
+                github.com/aakashkdev
+              </a>
+              <span>·</span>
+              <a
+                href="https://linkedin.com/in/aakashkdev"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
+              >
+                linkedin.com/in/aakashkdev
+              </a>
+              <span>·</span>
+              <a
+                href="https://smart-dairy-do5t.onrender.com"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
+              >
+                {t('liveDemo')}
+              </a>
+            </div>
+            <div className="text-emerald-100/60">© 2026 Smart Dairy</div>
           </div>
         </div>
       </footer>
