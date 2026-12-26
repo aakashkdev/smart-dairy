@@ -15,23 +15,46 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export default function LoginPage() {
+export default function LoginPage({ defaultRole = null }) {
   const { loginAdmin, loginFarmer } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const initialRole = searchParams.get('role') === 'admin' ? 'admin' : 'farmer';
+  const initialRole =
+    defaultRole || (searchParams.get('role') === 'admin' ? 'admin' : 'farmer');
+  const isDemoPrefill = searchParams.get('demo') === '1';
   const resetSuccess = searchParams.get('reset') === 'success';
 
   const [tab, setTab] = useState(initialRole);
-  const [farmerCode, setFarmerCode] = useState('');
-  const [pin, setPin] = useState('');
+  const [farmerCode, setFarmerCode] = useState(
+    isDemoPrefill && initialRole === 'farmer' ? '9999999991' : ''
+  );
+  const [pin, setPin] = useState(
+    isDemoPrefill && initialRole === 'farmer' ? '123456' : ''
+  );
   const [showPin, setShowPin] = useState(false);
-  const [username, setUsername] = useState('ADMIN');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(
+    isDemoPrefill && initialRole === 'admin' ? 'demo@smartdairy.com' : 'ADMIN'
+  );
+  const [password, setPassword] = useState(
+    isDemoPrefill && initialRole === 'admin' ? 'Demo@1234' : ''
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const fillDemo = (role) => {
+    setError('');
+    if (role === 'admin') {
+      setTab('admin');
+      setUsername('demo@smartdairy.com');
+      setPassword('Demo@1234');
+    } else {
+      setTab('farmer');
+      setFarmerCode('9999999991');
+      setPin('123456');
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -140,6 +163,7 @@ export default function LoginPage() {
             <div className="mt-5 grid grid-cols-2 rounded-2xl bg-slate-100 p-1.5">
               <button
                 type="button"
+                aria-label="Switch to Farmer Login"
                 onClick={() => {
                   setTab('farmer');
                   setError('');
@@ -154,6 +178,7 @@ export default function LoginPage() {
               </button>
               <button
                 type="button"
+                aria-label="Switch to Admin Login"
                 onClick={() => {
                   setTab('admin');
                   setError('');
@@ -165,6 +190,19 @@ export default function LoginPage() {
                 }`}
               >
                 Admin Login
+              </button>
+            </div>
+
+            {/* Quick Demo Fill Bar */}
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 text-xs">
+              <span className="font-semibold text-emerald-900">Recruiter Demo:</span>
+              <button
+                type="button"
+                aria-label={tab === 'admin' ? 'Fill Admin demo credentials' : 'Fill Farmer demo credentials'}
+                onClick={() => fillDemo(tab)}
+                className="font-extrabold text-emerald-700 underline hover:text-emerald-900"
+              >
+                {tab === 'admin' ? 'Use demo@smartdairy.com' : 'Use 9999999991 / 123456'}
               </button>
             </div>
 

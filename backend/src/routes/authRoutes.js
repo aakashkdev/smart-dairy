@@ -405,17 +405,21 @@ router.post(
 router.post(
   '/farmer/login',
   asyncHandler(async (req, res) => {
-    const farmerCode = String(req.body.farmerCode || '').trim().toUpperCase();
+    const rawIdentifier = String(req.body.farmerCode || '').trim().toUpperCase();
     const pin = String(req.body.pin || '').trim();
 
-    if (!farmerCode) {
+    if (!rawIdentifier) {
       throw new AppError('Farmer Code daalna zaroori hai.', 400);
     }
     if (!pin) {
       throw new AppError('PIN daalna zaroori hai. Sirf Farmer Code se login nahi hoga.', 400);
     }
 
-    const farmer = await Farmer.findOne({ farmerCode });
+    let farmer = await Farmer.findOne({ farmerCode: rawIdentifier });
+    // In DEMO_MODE=true, also allow logging in with the demo farmer mobile (9999999991)
+    if (!farmer && process.env.DEMO_MODE === 'true' && rawIdentifier === '9999999991') {
+      farmer = await Farmer.findOne({ mobile: '9999999991' });
+    }
     if (!farmer) {
       throw new AppError('Farmer code nahi mila.', 404);
     }
@@ -423,7 +427,7 @@ router.post(
       throw new AppError('Yeh farmer account inactive hai. Dairy owner se sampark karein.', 403);
     }
 
-    const user = await User.findOne({ farmerCode, role: 'farmer' });
+    const user = await User.findOne({ farmerId: farmer._id, role: 'farmer' });
     if (!user || !user.isActive) {
       throw new AppError(
         'Aapka account abhi link/register nahi hai. Kripya "Farmer Register" par click karke OTP se account link karein ya Dairy Owner se sampark karein.',
@@ -455,7 +459,7 @@ router.post(
       action: 'FARMER_LOGIN',
       entityType: 'User',
       entityId: user._id,
-      details: { farmerCode },
+      details: { farmerCode: farmer.farmerCode },
     });
 
     res.json({

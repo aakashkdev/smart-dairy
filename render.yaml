@@ -5,10 +5,12 @@ services:
     plan: free
     buildCommand: npm run build:render
     startCommand: npm start
-    healthCheckPath: /api/health
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: DEMO_MODE
+        value: "true"
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET

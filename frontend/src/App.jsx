@@ -58,6 +58,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomeRoute />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/admin/login" element={<LoginPage defaultRole="admin" />} />
+          <Route path="/farmer/login" element={<LoginPage defaultRole="farmer" />} />
           <Route path="/register" element={<FarmerRegisterPage />} />
           <Route path="/forgot-pin" element={<FarmerForgotPinPage />} />
           <Route path="/change-pin" element={<ForceChangePinPage />} />

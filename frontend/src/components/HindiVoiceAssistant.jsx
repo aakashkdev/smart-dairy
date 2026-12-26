@@ -22,6 +22,7 @@ export default function HindiVoiceAssistant() {
 
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [audioEnabled, setAudioEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
@@ -50,7 +51,7 @@ export default function HindiVoiceAssistant() {
   }, [synthesisSupported]);
 
   const speakHindi = (text) => {
-    if (!synthesisSupported || !text) return;
+    if (!synthesisSupported || !audioEnabled || !text) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'hi-IN';
@@ -169,13 +170,38 @@ export default function HindiVoiceAssistant() {
             <Sparkles className="h-6 w-6 text-emerald-300" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-extrabold tracking-tight">
                 Smart Dairy Hindi Assistant
               </h2>
-              <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200 border border-emerald-300/25">
-                FREE • hi-IN
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                  listening
+                    ? 'bg-red-500/25 text-red-100 border-red-300/40'
+                    : speechSupported
+                    ? 'bg-emerald-400/20 text-emerald-200 border-emerald-300/25'
+                    : 'bg-amber-400/20 text-amber-200 border-amber-300/25'
+                }`}
+              >
+                Mic: {listening ? 'ON (Listening)' : speechSupported ? 'OFF (Ready)' : 'UNSUPPORTED'}
               </span>
+              {synthesisSupported && (
+                <button
+                  type="button"
+                  aria-label={audioEnabled ? 'Turn off Hindi audio output' : 'Turn on Hindi audio output'}
+                  onClick={() => {
+                    if (audioEnabled) stopSpeaking();
+                    setAudioEnabled((v) => !v);
+                  }}
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border transition ${
+                    audioEnabled
+                      ? 'bg-emerald-400/20 text-emerald-100 border-emerald-300/30 hover:bg-emerald-400/30'
+                      : 'bg-white/10 text-slate-300 border-white/20 hover:bg-white/20'
+                  }`}
+                >
+                  Audio: {audioEnabled ? 'ON' : 'OFF'}
+                </button>
+              )}
             </div>
             <p className="text-xs text-emerald-100/80">
               बोलकर अपना दूध, पेमेंट और बाकी/एडवांस हिसाब पूछें

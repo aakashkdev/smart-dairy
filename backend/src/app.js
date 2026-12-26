@@ -45,6 +45,10 @@ export function createApp() {
   );
   app.use(express.json({ limit: '5mb' }));
 
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true, app: 'Smart Dairy API' });
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, app: 'Smart Dairy API' });
   });

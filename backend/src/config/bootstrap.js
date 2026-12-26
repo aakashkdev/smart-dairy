@@ -1,11 +1,12 @@
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
+import { Farmer } from '../models/Farmer.js';
 import { RateChart } from '../models/RateChart.js';
 import { buildSudhaReferenceSlabs } from '../utils/rateUtils.js';
 
 /**
- * Ensures at least one Admin account and one baseline RateChart exist on a fresh database
- * (e.g. Render + MongoDB Atlas). Never overwrites existing accounts or rate charts.
+ * Ensures baseline Admin(s), Demo Farmer (when DEMO_MODE=true), and baseline RateChart
+ * exist on a fresh database. Never overwrites existing accounts or rate charts.
  */
 export async function ensureDefaultAdmin() {
   const adminCount = await User.countDocuments({ role: 'admin' });
@@ -25,6 +26,52 @@ export async function ensureDefaultAdmin() {
       isActive: true,
     });
     console.log(`Default Admin initialized -> Username: ${username}`);
+  }
+
+  // Ensure recruiter demo admin exists: demo@smartdairy.com / Demo@1234
+  const demoAdminUsername = 'DEMO@SMARTDAIRY.COM';
+  const existingDemoAdmin = await User.findOne({ username: demoAdminUsername, role: 'admin' });
+  if (!existingDemoAdmin) {
+    const demoHash = await bcrypt.hash('Demo@1234', 10);
+    await User.create({
+      username: demoAdminUsername,
+      role: 'admin',
+      name: 'Demo Admin (Smart Dairy)',
+      passwordHash: demoHash,
+      mustChangePin: false,
+      isActive: true,
+    });
+  }
+
+  // Ensure demo farmer (9999999991 / 123456) exists when DEMO_MODE=true
+  if (process.env.DEMO_MODE === 'true') {
+    let demoFarmer = await Farmer.findOne({ farmerCode: 'FDEMO' });
+    if (!demoFarmer) {
+      demoFarmer = await Farmer.create({
+        farmerCode: 'FDEMO',
+        name: 'Ramesh Kumar (Demo)',
+        mobile: '9999999991',
+        mobileVerifiedByAdmin: true,
+        village: 'Lohra',
+        isActive: true,
+        openingBalance: 0,
+        joinedOn: '2026-01-01',
+      });
+    }
+    const demoFarmerUser = await User.findOne({ farmerId: demoFarmer._id, role: 'farmer' });
+    if (!demoFarmerUser) {
+      const pinHash = await bcrypt.hash('123456', 10);
+      await User.create({
+        username: demoFarmer.farmerCode,
+        role: 'farmer',
+        name: demoFarmer.name,
+        farmerId: demoFarmer._id,
+        farmerCode: demoFarmer.farmerCode,
+        passwordHash: pinHash,
+        mustChangePin: false,
+        isActive: true,
+      });
+    }
   }
 
   const chartCount = await RateChart.countDocuments();
