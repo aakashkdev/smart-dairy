@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../api/client';
 import { formatDateIN, formatINR, getBalanceBadge } from '../../utils/format';
+import AnimatedNumber from '../../components/AnimatedNumber';
+import { DashboardSkeleton } from '../../components/Skeleton';
 
 export default function FarmerPaymentsLedger() {
   const [data, setData] = useState(null);
@@ -29,7 +31,7 @@ export default function FarmerPaymentsLedger() {
   }, []);
 
   if (loading && !data) {
-    return <div className="py-12 text-center text-slate-500">Loading ledger...</div>;
+    return <DashboardSkeleton />;
   }
 
   const badge = getBalanceBadge(data?.currentBalance || 0);
@@ -43,9 +45,17 @@ export default function FarmerPaymentsLedger() {
           <p className="text-sm text-slate-500">Aapka running hisaab, payments aur advance balance</p>
         </div>
 
-        <div className={`rounded-2xl border px-5 py-3 text-center sm:text-right ${badge.className}`}>
+        <div className={`rounded-2xl border px-5 py-3 text-center sm:text-right shadow-card ${badge.className}`}>
           <div className="text-xs font-bold uppercase opacity-80">Current Balance</div>
-          <div className="text-xl font-extrabold">{badge.text}</div>
+          <div className="text-xl font-extrabold num-tabular">
+            {data?.currentBalance > 0 ? (
+              <>Baaki Due: <AnimatedNumber value={data.currentBalance} formatter={formatINR} /></>
+            ) : data?.currentBalance < 0 ? (
+              <>Advance: <AnimatedNumber value={Math.abs(data.currentBalance)} formatter={formatINR} /></>
+            ) : (
+              badge.text
+            )}
+          </div>
         </div>
       </div>
 

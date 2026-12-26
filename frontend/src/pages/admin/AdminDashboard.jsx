@@ -27,6 +27,8 @@ import {
 } from 'recharts';
 import { apiRequest } from '../../api/client';
 import { formatDateIN, formatINR, todayStr } from '../../utils/format';
+import AnimatedNumber from '../../components/AnimatedNumber';
+import { DashboardSkeleton } from '../../components/Skeleton';
 
 function CircularGauge({ percent, label, colorClass = 'text-emerald-400' }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent || 0)));
@@ -68,7 +70,7 @@ export default function AdminDashboard() {
   }, [date]);
 
   if (loading && !data) {
-    return <div className="py-12 text-center text-slate-500 font-medium">Loading Admin Dashboard...</div>;
+    return <DashboardSkeleton />;
   }
 
   const s = data?.stats || {};
@@ -141,7 +143,9 @@ export default function AdminDashboard() {
             <span>Aaj ka Doodh</span>
             <img src="/images/milk_can_icon.jpg" alt="Milk" className="h-8 w-8 rounded-lg object-cover" />
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900 num-tabular">{s.todayLitres} Ltr</div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 num-tabular">
+            <AnimatedNumber value={s.todayLitres} formatter={(v) => v.toFixed(1)} /> Ltr
+          </div>
           <div className="mt-1.5 flex items-center gap-3 text-xs font-bold text-slate-500">
             <span className="text-amber-600">M: {s.morningLitres}L</span>
             <span className="text-teal-700">E: {s.eveningLitres}L</span>
@@ -155,7 +159,9 @@ export default function AdminDashboard() {
               <IndianRupee className="h-5 w-5" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900 num-tabular">{formatINR(s.todayAmount)}</div>
+          <div className="mt-2 text-2xl font-extrabold text-slate-900 num-tabular">
+            <AnimatedNumber value={s.todayAmount} formatter={formatINR} />
+          </div>
           <div className="mt-1.5 text-xs text-slate-500 num-tabular">
             M: {formatINR(s.morningAmount)} • E: {formatINR(s.eveningAmount)}
           </div>
@@ -180,7 +186,7 @@ export default function AdminDashboard() {
             <AlertCircle className="h-5 w-5 text-red-600" />
           </div>
           <div className="mt-2 text-2xl font-extrabold text-red-700 num-tabular">
-            {formatINR(s.pendingDuesTotal)}
+            <AnimatedNumber value={s.pendingDuesTotal} formatter={formatINR} />
           </div>
           <div className="mt-1.5 text-xs font-bold text-sky-700 num-tabular">
             Advance Given: {formatINR(s.totalAdvanceGiven)}

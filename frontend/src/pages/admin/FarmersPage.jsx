@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { getBalanceBadge, todayStr } from '../../utils/format';
+import { TableSkeleton } from '../../components/Skeleton';
 
 export default function FarmersPage() {
   const [farmers, setFarmers] = useState([]);
@@ -209,7 +210,7 @@ export default function FarmersPage() {
       {/* Table */}
       <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Loading farmers...</div>
+          <TableSkeleton rows={5} />
         ) : farmers.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">Koi farmer nahi mila.</div>
         ) : (

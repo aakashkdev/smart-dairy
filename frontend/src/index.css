@@ -63,7 +63,10 @@
     font-variant-numeric: tabular-nums;
   }
   .btn-emerald {
-    @apply rounded-xl bg-gradient-to-r from-[#0F5132] to-[#059669] font-bold text-white shadow-md shadow-emerald-900/15 transition-all hover:brightness-110 active:scale-[0.99] disabled:opacity-50;
+    @apply rounded-xl bg-gradient-to-r from-[#0F5132] to-[#059669] font-bold text-white shadow-md shadow-emerald-900/15 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg hover:brightness-110 active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0;
+  }
+  .btn-lift {
+    @apply transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0;
   }
   .animate-float {
     animation: floatSlow 4s ease-in-out infinite;

@@ -4,6 +4,8 @@ import { IndianRupee, CheckCircle2, Clock, ArrowRight, Sparkles } from 'lucide-r
 import { apiRequest } from '../../api/client';
 import { formatDateIN, formatINR } from '../../utils/format';
 import HindiVoiceAssistant from '../../components/HindiVoiceAssistant';
+import AnimatedNumber from '../../components/AnimatedNumber';
+import { DashboardSkeleton } from '../../components/Skeleton';
 
 export default function FarmerDashboard() {
   const [data, setData] = useState(null);
@@ -18,7 +20,7 @@ export default function FarmerDashboard() {
   }, []);
 
   if (loading) {
-    return <div className="py-12 text-center text-slate-500 font-medium">Loading aapka hisaab...</div>;
+    return <DashboardSkeleton />;
   }
   if (error) {
     return <div className="rounded-2xl bg-red-50 p-4 text-red-700 font-medium">{error}</div>;
@@ -80,7 +82,8 @@ export default function FarmerDashboard() {
             />
           </div>
           <div className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 num-tabular">
-            {today.litres} <span className="text-base font-bold text-slate-500">Ltr</span>
+            <AnimatedNumber value={today.litres} formatter={(v) => v.toFixed(1)} />{' '}
+            <span className="text-base font-bold text-slate-500">Ltr</span>
           </div>
           <div className="mt-1 text-xs font-bold text-emerald-700 num-tabular">
             Amount: {formatINR(today.amount)}
@@ -95,7 +98,7 @@ export default function FarmerDashboard() {
             </div>
           </div>
           <div className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 num-tabular">
-            {formatINR(currentCycle.grossPayable)}
+            <AnimatedNumber value={currentCycle.grossPayable} formatter={formatINR} />
           </div>
           <div className="mt-1 text-xs font-medium text-slate-500">
             {currentCycle.totalLitres} Ltr ({currentCycle.label})
@@ -110,7 +113,7 @@ export default function FarmerDashboard() {
             </div>
           </div>
           <div className="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700 num-tabular">
-            {formatINR(currentCycle.cyclePaid)}
+            <AnimatedNumber value={currentCycle.cyclePaid} formatter={formatINR} />
           </div>
           <div className="mt-1 text-xs font-medium text-slate-500">Is 10-day cycle mein mila</div>
         </div>
@@ -145,7 +148,7 @@ export default function FarmerDashboard() {
               isDue ? 'text-red-600' : isAdvance ? 'text-sky-700' : 'text-emerald-700'
             }`}
           >
-            {formatINR(Math.abs(overallBalance))}
+            <AnimatedNumber value={Math.abs(overallBalance)} formatter={formatINR} />
           </div>
           <div className="mt-1 text-xs font-semibold text-slate-600">
             {isDue

@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Search, PlusCircle, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { formatDateIN, formatINR, getBalanceBadge, todayStr } from '../../utils/format';
+import AnimatedNumber from '../../components/AnimatedNumber';
+import { TableSkeleton } from '../../components/Skeleton';
 
 export default function FarmerLedgerPage() {
   const [searchParams] = useSearchParams();
@@ -141,7 +143,7 @@ export default function FarmerLedgerPage() {
         </div>
       )}
 
-      {loading && <div className="py-8 text-center text-sm text-slate-500">Loading ledger...</div>}
+      {loading && <TableSkeleton rows={5} />}
 
       {data && (
         <>
@@ -155,9 +157,17 @@ export default function FarmerLedgerPage() {
                 Village: {data.farmer.village} • Mobile: {data.farmer.mobile}
               </p>
             </div>
-            <div className={`rounded-2xl border px-5 py-3 text-center sm:text-right ${badge.className}`}>
+            <div className={`rounded-2xl border px-5 py-3 text-center sm:text-right shadow-card ${badge.className}`}>
               <div className="text-[11px] font-bold uppercase opacity-80">Current Balance</div>
-              <div className="text-xl font-extrabold">{badge.text}</div>
+              <div className="text-xl font-extrabold num-tabular">
+                {data.currentBalance > 0 ? (
+                  <>Baaki Due: <AnimatedNumber value={data.currentBalance} formatter={formatINR} /></>
+                ) : data.currentBalance < 0 ? (
+                  <>Advance: <AnimatedNumber value={Math.abs(data.currentBalance)} formatter={formatINR} /></>
+                ) : (
+                  badge.text
+                )}
+              </div>
             </div>
           </div>
 
