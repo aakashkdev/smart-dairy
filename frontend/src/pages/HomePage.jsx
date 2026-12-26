@@ -3,16 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   Droplets,
   ShieldCheck,
-  Users,
-  Milk,
-  IndianRupee,
   MapPin,
   Clock,
   ArrowRight,
   UserPlus,
   LogIn,
-  Volume2,
-  Truck,
   Sun,
   Moon,
   PhoneCall,
@@ -37,25 +32,20 @@ export default function HomePage() {
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0F5132] to-emerald-500 text-white shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0F5132] to-emerald-500 text-white shadow-sm shrink-0">
               <Droplets className="h-5 w-5" />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
-                {t('appName')}
-              </span>
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 border border-amber-200">
-                {t('demo')}
-              </span>
-            </div>
+            <span className="text-base sm:text-lg font-extrabold tracking-tight whitespace-nowrap" style={{ color: 'var(--text)' }}>
+              {t('appName')}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <Link
               to="/farmer/login"
               aria-label={t('farmerLogin')}
-              className="rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition hover:border-emerald-400 whitespace-nowrap"
+              className="rounded-xl border px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-bold transition hover:border-emerald-400 whitespace-nowrap"
               style={{
                 backgroundColor: 'var(--surface-2)',
                 borderColor: 'var(--border)',
@@ -67,7 +57,7 @@ export default function HomePage() {
             <Link
               to="/admin/login"
               aria-label={t('adminLogin')}
-              className="rounded-xl bg-[#0B3126] px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-[#0F5132] whitespace-nowrap"
+              className="rounded-xl bg-[#0B3126] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-[#0F5132] whitespace-nowrap"
             >
               {t('adminLogin')}
             </Link>
@@ -154,13 +144,10 @@ export default function HomePage() {
 
       {/* Product Preview (3 Clean Cards) */}
       <section className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4">
           <h2 className="text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text)' }}>
             {t('productPreview')}
           </h2>
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
-            {t('demoData')}
-          </span>
         </div>
 
         <div className="grid gap-5 md:grid-cols-3">
@@ -254,33 +241,35 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Two Separate Portals */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
-        <div className="grid gap-6 md:grid-cols-2">
+      {/* Two Separate Portals (Compact) */}
+      <section className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <div className="grid gap-5 md:grid-cols-2">
           {/* Admin Portal */}
-          <div className="card-3d flex flex-col justify-between p-6 sm:p-7 border-t-4 border-t-[#0B3126]">
+          <div className="card-3d flex flex-col justify-between p-5 sm:p-6 border-t-4 border-t-[#0B3126]">
             <div>
               <div className="flex items-center justify-between">
-                <div className="card-3d-icon flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#0F5132] p-2.5">
-                  <ShieldCheck className="h-6 w-6" />
+                <div className="flex items-center gap-3">
+                  <div className="card-3d-icon flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#0F5132] p-2">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <h2 className="text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text)' }}>
+                    {t('adminPortal')}
+                  </h2>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
                   {t('dairyOwnerBadge')}
                 </span>
               </div>
-              <h2 className="mt-4 text-xl sm:text-2xl font-extrabold" style={{ color: 'var(--text)' }}>
-                {t('adminPortal')}
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              <p className="mt-2.5 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                 {t('adminPortalDesc')}
               </p>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-4">
               <Link
                 to="/admin/login?demo=1"
                 aria-label={t('adminLogin')}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B3126] py-3 px-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#0F5132]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B3126] py-2.5 px-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#0F5132]"
               >
                 <LogIn className="h-4 w-4 shrink-0" />
                 {t('adminLogin')}
@@ -290,31 +279,33 @@ export default function HomePage() {
           </div>
 
           {/* Farmer Portal */}
-          <div className="card-3d flex flex-col justify-between p-6 sm:p-7 border-t-4 border-t-emerald-500">
+          <div className="card-3d flex flex-col justify-between p-5 sm:p-6 border-t-4 border-t-emerald-500">
             <div>
               <div className="flex items-center justify-between">
-                <img
-                  src="/images/farmer_avatar.jpg"
-                  alt={t('farmerPortal')}
-                  className="card-3d-icon h-12 w-12 rounded-2xl object-cover ring-2 ring-emerald-100"
-                />
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/images/farmer_avatar.jpg"
+                    alt={t('farmerPortal')}
+                    className="card-3d-icon h-10 w-10 rounded-xl object-cover ring-2 ring-emerald-100"
+                  />
+                  <h2 className="text-lg sm:text-xl font-extrabold" style={{ color: 'var(--text)' }}>
+                    {t('farmerPortal')}
+                  </h2>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
                   {t('mobileFirstBadge')}
                 </span>
               </div>
-              <h2 className="mt-4 text-xl sm:text-2xl font-extrabold" style={{ color: 'var(--text)' }}>
-                {t('farmerPortal')}
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              <p className="mt-2.5 text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                 {t('farmerPortalDesc')}
               </p>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
               <Link
                 to="/farmer/login?demo=1"
                 aria-label={t('farmerLogin')}
-                className="btn-emerald flex items-center justify-center gap-2 py-3 px-4 text-sm"
+                className="btn-emerald flex items-center justify-center gap-2 py-2.5 px-4 text-sm"
               >
                 <LogIn className="h-4 w-4 shrink-0" />
                 {t('farmerLogin')}
@@ -322,37 +313,13 @@ export default function HomePage() {
               <Link
                 to="/register"
                 aria-label={t('farmerRegister')}
-                className="flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50/50 py-3 px-4 text-sm font-extrabold text-emerald-800 transition hover:bg-emerald-50"
+                className="flex items-center justify-center gap-2 rounded-xl border-2 border-emerald-600 bg-emerald-50/50 py-2.5 px-4 text-sm font-extrabold text-emerald-800 transition hover:bg-emerald-50"
               >
                 <UserPlus className="h-4 w-4 shrink-0" />
                 {t('farmerRegister')}
               </Link>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Key Features Strip */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {[
-            { icon: Milk, titleKey: 'featPricingTitle', descKey: 'featPricingDesc', color: 'text-emerald-700 bg-emerald-50' },
-            { icon: IndianRupee, titleKey: 'featSettlementTitle', descKey: 'featSettlementDesc', color: 'text-amber-700 bg-amber-50' },
-            { icon: Truck, titleKey: 'featDispatchTitle', descKey: 'featDispatchDesc', color: 'text-teal-700 bg-teal-50' },
-            { icon: Users, titleKey: 'featOtpTitle', descKey: 'featOtpDesc', color: 'text-blue-700 bg-blue-50' },
-          ].map((f) => (
-            <div key={f.titleKey} className="card-3d p-4 sm:p-5">
-              <div className={`card-3d-icon inline-flex rounded-xl p-2.5 ${f.color}`}>
-                <f.icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-3 text-sm font-extrabold" style={{ color: 'var(--text)' }}>
-                {t(f.titleKey)}
-              </h3>
-              <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
-                {t(f.descKey)}
-              </p>
-            </div>
-          ))}
         </div>
       </section>
 

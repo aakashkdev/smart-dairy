@@ -42,7 +42,7 @@ export const translations = {
     heroBadge: 'Smart Dairy Management System',
     heroTitle: 'Digital Milk Collection & Farmer Ledger',
     heroSubtitle:
-      'Replaces paper registers with Fat + SNF chart pricing, 10-day settlements, and Sudha dispatch tracking.',
+      'Replaces paper registers with Fat/SNF pricing and 10-day settlements.',
     heroLocation: 'Lohra, Harnaut · Pilot build',
     tryDemo: 'Try Demo',
     admin: 'Admin',
@@ -79,7 +79,7 @@ export const translations = {
     mobileFirstBadge: 'Mobile-First',
     farmerPortal: 'Farmer Portal',
     farmerPortalDesc:
-      'View daily milk records, running ledger balance, and Hindi Voice Assistant.',
+      'View milk records, ledger balance, and Hindi Voice Assistant.',
 
     // Features Strip
     featPricingTitle: 'Fat + SNF Pricing',
@@ -179,7 +179,7 @@ export const translations = {
     heroBadge: 'स्मार्ट डेयरी प्रबंधन प्रणाली',
     heroTitle: 'डिजिटल दूध संग्रह और किसान खाता',
     heroSubtitle:
-      'कागज के रजिस्टर की जगह Fat + SNF रेट चार्ट, 10-दिन का हिसाब और सुधा डिस्पैच ट्रैकिंग।',
+      'कागज के रजिस्टर की जगह Fat/SNF कीमत और 10-दिन का हिसाब।',
     heroLocation: 'लोहरा, हरनौत · पायलट बिल्ड',
     tryDemo: 'डेमो देखें',
     admin: 'एडमिन',
@@ -216,7 +216,7 @@ export const translations = {
     mobileFirstBadge: 'मोबाइल-अनुकूल',
     farmerPortal: 'किसान पोर्टल',
     farmerPortalDesc:
-      'दैनिक दूध रिकॉर्ड, खाता बैलेंस और हिंदी वॉइस असिस्टेंट देखें।',
+      'दूध रिकॉर्ड, खाता बैलेंस और हिंदी वॉइस असिस्टेंट देखें।',
 
     // Features Strip
     featPricingTitle: 'Fat + SNF कीमत',
