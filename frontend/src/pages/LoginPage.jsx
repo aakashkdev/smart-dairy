@@ -14,6 +14,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function LoginPage({ defaultRole = null }) {
   const { loginAdmin, loginFarmer } = useAuth();
@@ -81,12 +82,15 @@ export default function LoginPage({ defaultRole = null }) {
       <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-teal-400/15 blur-3xl" />
 
       <div className="relative mx-auto w-full max-w-5xl">
-        <Link
-          to="/"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-200 hover:text-white transition"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to Home
-        </Link>
+        <div className="mb-4 flex items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-200 hover:text-white transition"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Home
+          </Link>
+          <ThemeToggle />
+        </div>
 
         {/* Split-Screen SaaS Card matching Reference Image */}
         <div className="grid overflow-hidden rounded-3xl bg-white shadow-2xl border border-white/10 lg:grid-cols-12">

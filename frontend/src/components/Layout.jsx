@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import ThemeToggle from './ThemeToggle';
 
 const ADMIN_LINKS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -84,7 +85,7 @@ export default function Layout({ children }) {
               ))}
             </nav>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 py-1.5 pl-1.5 pr-3">
                 <img
                   src="/images/farmer_avatar.jpg"
@@ -96,6 +97,7 @@ export default function Layout({ children }) {
                   <div className="text-[11px] font-bold text-emerald-700">{user.farmerCode}</div>
                 </div>
               </div>
+              <ThemeToggle />
               <button
                 type="button"
                 onClick={handleLogout}
@@ -237,6 +239,14 @@ export default function Layout({ children }) {
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
+        {/* Desktop top bar with Theme Toggle on right */}
+        <header className="hidden lg:flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-8 py-3 backdrop-blur-md no-print">
+          <div className="text-xs font-bold text-slate-500">
+            Smart Dairy Management System · Lohra, Harnaut
+          </div>
+          <ThemeToggle />
+        </header>
+
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden no-print">
           <button
             type="button"
@@ -251,13 +261,16 @@ export default function Layout({ children }) {
             </div>
             Smart Dairy
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>

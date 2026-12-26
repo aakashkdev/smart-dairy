@@ -20,6 +20,7 @@ import {
   BookOpen,
   SlidersHorizontal,
 } from 'lucide-react';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function HomePage() {
   return (
@@ -62,6 +63,7 @@ export default function HomePage() {
             >
               Admin Login
             </Link>
+            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -352,85 +354,70 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Mobile-First Dark Emerald Footer */}
-      <footer className="mt-auto relative overflow-hidden bg-gradient-to-b from-[#07261D] to-[#041712] text-white">
-        <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400" />
-
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      {/* Flat Theme-Aware Footer */}
+      <footer
+        className="mt-auto border-t"
+        style={{
+          backgroundColor: 'var(--surface-2)',
+          borderColor: 'var(--border)',
+          color: 'var(--text-muted)',
+        }}
+      >
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <div className="grid gap-5 md:grid-cols-12">
-            {/* Brand Card */}
-            <div className="md:col-span-4 rounded-2xl bg-white/5 border border-white/10 p-5 backdrop-blur-sm">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
-                  <Droplets className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="text-base font-extrabold tracking-tight">SMART DAIRY</div>
-                  <div className="text-[11px] font-semibold text-emerald-300">
-                    Lohra, Harnaut · Pilot build
-                  </div>
-                </div>
+            {/* Brand */}
+            <div className="md:col-span-4 space-y-2">
+              <div className="flex items-center gap-2 font-extrabold" style={{ color: 'var(--text)' }}>
+                <Droplets className="h-5 w-5 text-emerald-600" />
+                SMART DAIRY
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-emerald-100/75">
-                Pilot build — scalable to any collection center. Replaces a paper milk register with digital Fat/SNF pricing and 10-day settlements.
+              <p className="text-xs leading-relaxed">
+                Lohra, Harnaut · Pilot build — scalable to any collection center. Replaces a paper milk register with digital Fat/SNF pricing and 10-day settlements.
               </p>
-              <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300 border border-emerald-400/20">
-                <MapPin className="h-3.5 w-3.5" /> Lohra, Harnaut
+            </div>
+
+            {/* Center Timings */}
+            <div className="md:col-span-4 space-y-2 text-xs">
+              <div className="flex items-center gap-2 font-extrabold uppercase tracking-wider" style={{ color: 'var(--text)' }}>
+                <Clock className="h-4 w-4 text-emerald-600" /> Collection Timings
+              </div>
+              <div className="flex items-center gap-2">
+                <Sun className="h-3.5 w-3.5 text-amber-500" />
+                <span>Morning: 6:00 – 9:30 AM</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Moon className="h-3.5 w-3.5 text-sky-500" />
+                <span>Evening: 5:30 – 8:30 PM</span>
               </div>
             </div>
 
-            {/* Center Timings Card */}
-            <div className="md:col-span-4 rounded-2xl bg-white/5 border border-white/10 p-5 backdrop-blur-sm space-y-3">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                <Clock className="h-4 w-4" /> Collection Timings
+            {/* Contact */}
+            <div className="md:col-span-4 space-y-2 text-xs">
+              <div className="font-extrabold uppercase tracking-wider" style={{ color: 'var(--text)' }}>
+                Project Author &amp; Contact
               </div>
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-xl bg-white/5 p-3 border border-white/10">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-300">
-                    <Sun className="h-3.5 w-3.5" /> Morning
-                  </div>
-                  <div className="mt-1 font-extrabold text-white">6:00 – 9:30 AM</div>
-                </div>
-                <div className="rounded-xl bg-white/5 p-3 border border-white/10">
-                  <div className="flex items-center gap-1.5 font-bold text-sky-300">
-                    <Moon className="h-3.5 w-3.5" /> Evening
-                  </div>
-                  <div className="mt-1 font-extrabold text-white">5:30 – 8:30 PM</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Contact Card */}
-            <div className="md:col-span-4 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-400/30 p-5 flex flex-col justify-between space-y-3">
-              <div>
-                <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                  Project Author &amp; Contact
-                </div>
-                <div className="mt-1.5 text-base font-extrabold text-white">Aakash Kumar</div>
-                <p className="mt-1 text-xs text-emerald-100/80">
-                  Pilot contact for Smart Dairy setup &amp; demo queries:
-                </p>
-              </div>
+              <div>Aakash Kumar</div>
               <a
                 href="tel:+918217602336"
                 aria-label="Call Aakash Kumar"
-                className="flex items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-extrabold text-[#06221A] shadow-md transition hover:bg-emerald-50"
+                className="inline-flex items-center gap-2 font-bold text-emerald-600 hover:underline"
               >
-                <PhoneCall className="h-4 w-4 text-emerald-700" />
-                +91 8217602336
+                <PhoneCall className="h-3.5 w-3.5" /> +91 8217602336
               </a>
             </div>
           </div>
 
-          {/* Requested Recruiter Footer Line */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-white/10 pt-5 text-center text-xs text-emerald-100/80">
-            <span>Built by <strong>Aakash Kumar</strong></span>
+          <div
+            className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t pt-5 text-center text-xs"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            <span>Built by <strong style={{ color: 'var(--text)' }}>Aakash Kumar</strong></span>
             <span>·</span>
             <a
               href="https://github.com/aakashkdev"
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-emerald-300 hover:text-white underline"
+              className="font-semibold text-emerald-600 hover:underline"
             >
               github.com/aakashkdev
             </a>
@@ -439,7 +426,7 @@ export default function HomePage() {
               href="https://linkedin.com/in/aakashkdev"
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-emerald-300 hover:text-white underline"
+              className="font-semibold text-emerald-600 hover:underline"
             >
               linkedin.com/in/aakashkdev
             </a>
@@ -448,7 +435,7 @@ export default function HomePage() {
               href="https://smart-dairy-do5t.onrender.com"
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-amber-300 hover:text-white underline"
+              className="font-semibold text-emerald-600 hover:underline"
             >
               Live demo
             </a>
