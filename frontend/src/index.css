@@ -68,6 +68,58 @@
   .btn-lift {
     @apply transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0;
   }
+  .card-3d {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 4px 12px rgba(0, 0, 0, 0.06),
+      0 12px 24px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-3d:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 4px 8px rgba(0, 0, 0, 0.06),
+      0 12px 24px rgba(0, 0, 0, 0.1),
+      0 24px 48px rgba(0, 0, 0, 0.08);
+  }
+  .card-3d::before,
+  .card-3d-demo::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .card-3d-demo {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 4px 8px rgba(0, 0, 0, 0.16),
+      0 12px 28px rgba(0, 0, 0, 0.22),
+      0 24px 48px rgba(0, 0, 0, 0.18);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-3d-demo:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 6px 12px rgba(0, 0, 0, 0.2),
+      0 16px 36px rgba(0, 0, 0, 0.28),
+      0 28px 56px rgba(0, 0, 0, 0.24);
+  }
+  .card-3d-icon {
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.08));
+  }
   .animate-float {
     animation: floatSlow 4s ease-in-out infinite;
   }

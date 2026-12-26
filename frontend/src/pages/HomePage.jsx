@@ -101,7 +101,7 @@ export default function HomePage() {
 
             {/* Right: Prominent "Try Demo" Card Above the Fold */}
             <div className="lg:col-span-6">
-              <div className="rounded-2xl border border-white/15 bg-slate-950/70 p-5 sm:p-6 backdrop-blur-md shadow-2xl space-y-4">
+              <div className="card-3d-demo bg-slate-950/75 p-5 sm:p-6 backdrop-blur-md space-y-4">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <div>
                     <div className="text-sm font-extrabold text-white">Try Demo (Instant Access)</div>
@@ -175,7 +175,7 @@ export default function HomePage() {
 
         <div className="grid gap-5 md:grid-cols-3">
           {/* Preview 1: Admin Dashboard */}
-          <div className="premium-card-hover overflow-hidden">
+          <div className="card-3d">
             <div className="bg-gradient-to-br from-[#06221A] to-[#0F4C3A] p-4 text-white">
               <div className="flex items-center justify-between text-[11px] text-emerald-200">
                 <span className="flex items-center gap-1.5 font-bold">
@@ -203,7 +203,7 @@ export default function HomePage() {
           </div>
 
           {/* Preview 2: Farmer Ledger */}
-          <div className="premium-card-hover overflow-hidden">
+          <div className="card-3d">
             <div className="bg-gradient-to-br from-[#0B3126] to-emerald-700 p-4 text-white">
               <div className="flex items-center justify-between text-[11px] text-emerald-100">
                 <span className="flex items-center gap-1.5 font-bold">
@@ -231,7 +231,7 @@ export default function HomePage() {
           </div>
 
           {/* Preview 3: Fat / SNF Rate Chart */}
-          <div className="premium-card-hover overflow-hidden">
+          <div className="card-3d">
             <div className="bg-gradient-to-br from-slate-900 to-[#0B3126] p-4 text-white">
               <div className="flex items-center justify-between text-[11px] text-emerald-200">
                 <span className="flex items-center gap-1.5 font-bold">
@@ -262,10 +262,10 @@ export default function HomePage() {
       <section className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
         <div className="grid gap-6 md:grid-cols-2">
           {/* Admin Portal */}
-          <div className="premium-card-hover flex flex-col justify-between p-6 sm:p-8 border-t-4 border-t-[#0B3126]">
+          <div className="card-3d flex flex-col justify-between p-6 sm:p-8 border-t-4 border-t-[#0B3126]">
             <div>
               <div className="flex items-center justify-between">
-                <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-emerald-50 text-[#0F5132] p-3">
+                <div className="card-3d-icon flex h-13 w-13 items-center justify-center rounded-2xl bg-emerald-50 text-[#0F5132] p-3">
                   <ShieldCheck className="h-7 w-7" />
                 </div>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
@@ -292,13 +292,13 @@ export default function HomePage() {
           </div>
 
           {/* Farmer Portal (Login + Register) */}
-          <div className="premium-card-hover flex flex-col justify-between p-6 sm:p-8 border-t-4 border-t-emerald-500">
+          <div className="card-3d flex flex-col justify-between p-6 sm:p-8 border-t-4 border-t-emerald-500">
             <div>
               <div className="flex items-center justify-between">
                 <img
                   src="/images/farmer_avatar.jpg"
                   alt="Farmer Portal"
-                  className="h-14 w-14 rounded-2xl object-cover ring-2 ring-emerald-100 animate-float"
+                  className="card-3d-icon h-14 w-14 rounded-2xl object-cover ring-2 ring-emerald-100 animate-float"
                 />
                 <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
                   Mobile-First Portal
@@ -341,8 +341,8 @@ export default function HomePage() {
             { icon: Truck, title: 'Sudha Dispatch', desc: 'Morning/Evening quantity comparison & mismatch alerts', color: 'text-teal-700 bg-teal-50' },
             { icon: Users, title: 'OTP Account Linking', desc: 'Verified mobile OTP + strict farmer data isolation', color: 'text-blue-700 bg-blue-50' },
           ].map((f) => (
-            <div key={f.title} className="premium-card-hover p-4 sm:p-5">
-              <div className={`inline-flex rounded-xl p-2.5 ${f.color}`}>
+            <div key={f.title} className="card-3d p-4 sm:p-5">
+              <div className={`card-3d-icon inline-flex rounded-xl p-2.5 ${f.color}`}>
                 <f.icon className="h-5 w-5" />
               </div>
               <h3 className="mt-3 text-xs sm:text-sm font-extrabold text-slate-900">{f.title}</h3>
