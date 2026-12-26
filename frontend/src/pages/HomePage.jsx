@@ -354,70 +354,63 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Flat Theme-Aware Footer */}
-      <footer
-        className="mt-auto border-t"
-        style={{
-          backgroundColor: 'var(--surface-2)',
-          borderColor: 'var(--border)',
-          color: 'var(--text-muted)',
-        }}
-      >
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      {/* Dark Forest-Emerald Footer */}
+      <footer className="mt-auto bg-gradient-to-b from-[#07261D] to-[#041712] text-white">
+        <div className="h-1 w-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400" />
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
           <div className="grid gap-5 md:grid-cols-12">
-            {/* Brand */}
-            <div className="md:col-span-4 space-y-2">
-              <div className="flex items-center gap-2 font-extrabold" style={{ color: 'var(--text)' }}>
-                <Droplets className="h-5 w-5 text-emerald-600" />
+            {/* Brand Card */}
+            <div className="md:col-span-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2.5">
+              <div className="flex items-center gap-2.5 font-extrabold text-white tracking-tight">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
+                  <Droplets className="h-4 w-4" />
+                </span>
                 SMART DAIRY
               </div>
-              <p className="text-xs leading-relaxed">
+              <p className="text-xs leading-relaxed text-emerald-100/80">
                 Lohra, Harnaut · Pilot build — scalable to any collection center. Replaces a paper milk register with digital Fat/SNF pricing and 10-day settlements.
               </p>
             </div>
 
-            {/* Center Timings */}
-            <div className="md:col-span-4 space-y-2 text-xs">
-              <div className="flex items-center gap-2 font-extrabold uppercase tracking-wider" style={{ color: 'var(--text)' }}>
-                <Clock className="h-4 w-4 text-emerald-600" /> Collection Timings
+            {/* Center Timings Card */}
+            <div className="md:col-span-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2.5 text-xs">
+              <div className="flex items-center gap-2 font-extrabold uppercase tracking-wider text-emerald-300">
+                <Clock className="h-4 w-4" /> Collection Timings
               </div>
-              <div className="flex items-center gap-2">
-                <Sun className="h-3.5 w-3.5 text-amber-500" />
+              <div className="flex items-center gap-2 text-emerald-50">
+                <Sun className="h-3.5 w-3.5 text-amber-300" />
                 <span>Morning: 6:00 – 9:30 AM</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Moon className="h-3.5 w-3.5 text-sky-500" />
+              <div className="flex items-center gap-2 text-emerald-50">
+                <Moon className="h-3.5 w-3.5 text-sky-300" />
                 <span>Evening: 5:30 – 8:30 PM</span>
               </div>
             </div>
 
-            {/* Contact */}
-            <div className="md:col-span-4 space-y-2 text-xs">
-              <div className="font-extrabold uppercase tracking-wider" style={{ color: 'var(--text)' }}>
+            {/* Contact Card */}
+            <div className="md:col-span-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur-sm space-y-2.5 text-xs">
+              <div className="font-extrabold uppercase tracking-wider text-emerald-300">
                 Project Author &amp; Contact
               </div>
-              <div>Aakash Kumar</div>
+              <div className="font-semibold text-white">Aakash Kumar</div>
               <a
                 href="tel:+918217602336"
                 aria-label="Call Aakash Kumar"
-                className="inline-flex items-center gap-2 font-bold text-emerald-600 hover:underline"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500/20 px-3 py-1.5 font-bold text-emerald-200 ring-1 ring-emerald-400/30 transition hover:bg-emerald-500/30"
               >
                 <PhoneCall className="h-3.5 w-3.5" /> +91 8217602336
               </a>
             </div>
           </div>
 
-          <div
-            className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t pt-5 text-center text-xs"
-            style={{ borderColor: 'var(--border)' }}
-          >
-            <span>Built by <strong style={{ color: 'var(--text)' }}>Aakash Kumar</strong></span>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-white/10 pt-5 text-center text-xs text-emerald-100/75">
+            <span>Built by <strong className="text-white">Aakash Kumar</strong></span>
             <span>·</span>
             <a
               href="https://github.com/aakashkdev"
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-emerald-600 hover:underline"
+              className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
             >
               github.com/aakashkdev
             </a>
@@ -426,7 +419,7 @@ export default function HomePage() {
               href="https://linkedin.com/in/aakashkdev"
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-emerald-600 hover:underline"
+              className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
             >
               linkedin.com/in/aakashkdev
             </a>
@@ -435,7 +428,7 @@ export default function HomePage() {
               href="https://smart-dairy-do5t.onrender.com"
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-emerald-600 hover:underline"
+              className="font-semibold text-emerald-300 hover:text-emerald-200 hover:underline"
             >
               Live demo
             </a>
