@@ -28,7 +28,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
       uppercase: true,
-      default: null,
+      default: undefined,
     },
     passwordHash: {
       type: String,
@@ -54,6 +54,9 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-userSchema.index({ farmerCode: 1 }, { unique: true, sparse: true });
+userSchema.index(
+  { farmerCode: 1 },
+  { unique: true, partialFilterExpression: { farmerCode: { $type: 'string' } } }
+);
 
 export const User = mongoose.model('User', userSchema);

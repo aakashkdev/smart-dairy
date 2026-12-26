@@ -9,6 +9,12 @@ import { buildSudhaReferenceSlabs } from '../utils/rateUtils.js';
  * exist on a fresh database. Never overwrites existing accounts or rate charts.
  */
 export async function ensureDefaultAdmin() {
+  // Ensure farmerCode index uses partialFilterExpression (fixes legacy sparse index on null)
+  await User.syncIndexes().catch(async () => {
+    await User.collection.dropIndex('farmerCode_1').catch(() => {});
+    await User.syncIndexes().catch(() => {});
+  });
+
   const adminCount = await User.countDocuments({ role: 'admin' });
   let adminUser = null;
 
