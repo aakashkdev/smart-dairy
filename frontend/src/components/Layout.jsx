@@ -150,7 +150,7 @@ export default function Layout({ children }) {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1.5 px-3.5 py-5">
+        <nav className="space-y-1.5 px-3.5 py-5">
           {ADMIN_LINKS.map((item) => (
             <NavLink
               key={item.to}
@@ -168,21 +168,24 @@ export default function Layout({ children }) {
               {item.label}
             </NavLink>
           ))}
+
+          <div className="pt-2 mt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-3 rounded-xl bg-red-500/15 px-4 py-3 text-sm font-bold text-red-200 transition hover:bg-red-500 hover:text-white"
+            >
+              <LogOut className="h-5 w-5 shrink-0" />
+              Logout
+            </button>
+          </div>
         </nav>
 
-        <div className="border-t border-white/10 p-4 space-y-3">
+        <div className="mt-auto border-t border-white/10 p-4">
           <div className="rounded-xl bg-white/10 px-3.5 py-2.5 text-xs border border-white/10">
             <div className="text-emerald-200/80">Dairy Owner</div>
             <div className="font-bold text-white truncate">Aakash Kumar ({user?.username})</div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-500/15 px-4 py-2.5 text-sm font-bold text-red-200 transition hover:bg-red-500 hover:text-white"
-          >
-            <LogOut className="h-4 w-4" />
-            Logout
-          </button>
         </div>
       </aside>
 
@@ -200,7 +203,7 @@ export default function Layout({ children }) {
                 <X className="h-6 w-6" />
               </button>
             </div>
-            <nav className="flex-1 space-y-1 p-3 overflow-y-auto">
+            <nav className="space-y-1 p-3 overflow-y-auto">
               {ADMIN_LINKS.map((item) => (
                 <NavLink
                   key={item.to}
@@ -217,17 +220,17 @@ export default function Layout({ children }) {
                   {item.label}
                 </NavLink>
               ))}
+              <div className="pt-2 mt-2 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-3 rounded-xl bg-red-500/20 px-4 py-3 text-sm font-bold text-red-200 hover:bg-red-500 hover:text-white"
+                >
+                  <LogOut className="h-5 w-5" />
+                  Logout
+                </button>
+              </div>
             </nav>
-            <div className="border-t border-white/10 p-3">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-500/20 px-4 py-3 text-sm font-bold text-red-200 hover:bg-red-500 hover:text-white"
-              >
-                <LogOut className="h-5 w-5" />
-                Logout
-              </button>
-            </div>
           </aside>
         </div>
       )}
