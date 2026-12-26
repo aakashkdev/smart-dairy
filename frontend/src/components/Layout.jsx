@@ -18,29 +18,32 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import ThemeToggle from './ThemeToggle';
+import LanguageToggle from './LanguageToggle';
 
 const ADMIN_LINKS = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/admin/collections', label: 'Milk Collection', icon: Milk },
-  { to: '/admin/farmers', label: 'Farmers', icon: Users },
-  { to: '/admin/payments', label: 'Payments', icon: IndianRupee },
-  { to: '/admin/ledger', label: 'Farmer Ledger', icon: BookOpen },
-  { to: '/admin/dispatch', label: 'Sudha Dispatch', icon: Truck },
-  { to: '/admin/rate-chart', label: 'Rate Chart', icon: SlidersHorizontal },
-  { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/admin/settings', label: 'Backup & Logs', icon: Settings },
+  { to: '/admin', labelKey: 'dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/collections', labelKey: 'milkCollection', icon: Milk },
+  { to: '/admin/farmers', labelKey: 'farmers', icon: Users },
+  { to: '/admin/payments', labelKey: 'payments', icon: IndianRupee },
+  { to: '/admin/ledger', labelKey: 'farmerLedger', icon: BookOpen },
+  { to: '/admin/dispatch', labelKey: 'sudhaDispatch', icon: Truck },
+  { to: '/admin/rate-chart', labelKey: 'rateChart', icon: SlidersHorizontal },
+  { to: '/admin/reports', labelKey: 'reports', icon: BarChart3 },
+  { to: '/admin/settings', labelKey: 'backupLogs', icon: Settings },
 ];
 
 const FARMER_LINKS = [
-  { to: '/farmer', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/farmer/milk', label: 'Milk Details', icon: Milk },
-  { to: '/farmer/payments', label: 'Payments', icon: IndianRupee },
-  { to: '/farmer/profile', label: 'My Profile', icon: UserCircle2 },
+  { to: '/farmer', labelKey: 'dashboard', icon: LayoutDashboard, end: true },
+  { to: '/farmer/milk', labelKey: 'milkDetails', icon: Milk },
+  { to: '/farmer/payments', labelKey: 'payments', icon: IndianRupee },
+  { to: '/farmer/profile', labelKey: 'myProfile', icon: UserCircle2 },
 ];
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -60,7 +63,7 @@ export default function Layout({ children }) {
                 <Droplets className="h-5 w-5" />
               </div>
               <div>
-                <div className="text-base font-extrabold tracking-tight text-slate-900">Smart Dairy</div>
+                <div className="text-base font-extrabold tracking-tight text-slate-900">{t('appTitle')}</div>
                 <div className="text-[11px] font-semibold text-emerald-700">Lohra, Harnaut</div>
               </div>
             </div>
@@ -80,7 +83,7 @@ export default function Layout({ children }) {
                   }
                 >
                   <item.icon className="h-4 w-4" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </NavLink>
               ))}
             </nav>
@@ -97,11 +100,13 @@ export default function Layout({ children }) {
                   <div className="text-[11px] font-bold text-emerald-700">{user.farmerCode}</div>
                 </div>
               </div>
+              <LanguageToggle />
               <ThemeToggle />
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Logout"
+                aria-label={t('logout')}
+                title={t('logout')}
                 className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
               >
                 <LogOut className="h-4 w-4" />
@@ -128,7 +133,7 @@ export default function Layout({ children }) {
               }
             >
               <item.icon className="h-4 w-4" />
-              <span>{item.label.split(' ')[0]}</span>
+              <span className="truncate max-w-[72px]">{t(item.labelKey).split(' ')[0]}</span>
             </NavLink>
           ))}
         </nav>
@@ -145,7 +150,7 @@ export default function Layout({ children }) {
             <Droplets className="h-6 w-6" />
           </div>
           <div>
-            <div className="text-lg font-extrabold tracking-tight">Smart Dairy</div>
+            <div className="text-lg font-extrabold tracking-tight">{t('appTitle')}</div>
             <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
               <Sparkles className="h-3 w-3" /> Lohra, Harnaut
             </div>
@@ -167,7 +172,7 @@ export default function Layout({ children }) {
               }
             >
               <item.icon className="h-5 w-5 shrink-0" />
-              {item.label}
+              {t(item.labelKey)}
             </NavLink>
           ))}
 
@@ -178,14 +183,14 @@ export default function Layout({ children }) {
               className="flex w-full items-center gap-3 rounded-xl bg-red-500/15 px-4 py-3 text-sm font-bold text-red-200 transition hover:bg-red-500 hover:text-white"
             >
               <LogOut className="h-5 w-5 shrink-0" />
-              Logout
+              {t('logout')}
             </button>
           </div>
         </nav>
 
         <div className="mt-auto border-t border-white/10 p-4">
           <div className="rounded-xl bg-white/10 px-3.5 py-2.5 text-xs border border-white/10">
-            <div className="text-emerald-200/80">Dairy Owner</div>
+            <div className="text-emerald-200/80">{t('dairyOwner')}</div>
             <div className="font-bold text-white truncate">Aakash Kumar ({user?.username})</div>
           </div>
         </div>
@@ -199,7 +204,7 @@ export default function Layout({ children }) {
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="flex items-center gap-2.5">
                 <Droplets className="h-6 w-6 text-emerald-400" />
-                <span className="text-lg font-extrabold">Smart Dairy</span>
+                <span className="text-lg font-extrabold">{t('appTitle')}</span>
               </div>
               <button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-1 text-emerald-100 hover:bg-white/10">
                 <X className="h-6 w-6" />
@@ -219,7 +224,7 @@ export default function Layout({ children }) {
                   }
                 >
                   <item.icon className="h-5 w-5" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </NavLink>
               ))}
               <div className="pt-2 mt-2 border-t border-white/10">
@@ -229,7 +234,7 @@ export default function Layout({ children }) {
                   className="flex w-full items-center gap-3 rounded-xl bg-red-500/20 px-4 py-3 text-sm font-bold text-red-200 hover:bg-red-500 hover:text-white"
                 >
                   <LogOut className="h-5 w-5" />
-                  Logout
+                  {t('logout')}
                 </button>
               </div>
             </nav>
@@ -239,12 +244,15 @@ export default function Layout({ children }) {
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Desktop top bar with Theme Toggle on right */}
+        {/* Desktop top bar with Language & Theme Toggle on right */}
         <header className="hidden lg:flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-8 py-3 backdrop-blur-md no-print">
           <div className="text-xs font-bold text-slate-500">
-            Smart Dairy Management System · Lohra, Harnaut
+            {t('adminHeaderSub')}
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+            <ThemeToggle />
+          </div>
         </header>
 
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md lg:hidden no-print">
@@ -259,9 +267,10 @@ export default function Layout({ children }) {
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-white">
               <Droplets className="h-4 w-4" />
             </div>
-            Smart Dairy
+            {t('appTitle')}
           </div>
           <div className="flex items-center gap-1.5">
+            <LanguageToggle />
             <ThemeToggle />
             <button
               type="button"

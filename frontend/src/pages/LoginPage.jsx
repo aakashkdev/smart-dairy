@@ -14,10 +14,13 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import ThemeToggle from '../components/ThemeToggle';
+import LanguageToggle from '../components/LanguageToggle';
 
 export default function LoginPage({ defaultRole = null }) {
   const { loginAdmin, loginFarmer } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -87,9 +90,12 @@ export default function LoginPage({ defaultRole = null }) {
             to="/"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-200 hover:text-white transition"
           >
-            <ArrowLeft className="h-4 w-4" /> Back to Home
+            <ArrowLeft className="h-4 w-4" /> {t('backToHome')}
           </Link>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+            <ThemeToggle />
+          </div>
         </div>
 
         {/* Split-Screen SaaS Card matching Reference Image */}
@@ -153,10 +159,10 @@ export default function LoginPage({ defaultRole = null }) {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#0F5132]">
                 <Droplets className="h-6 w-6" />
               </div>
-              <span className="text-lg font-extrabold tracking-tight text-slate-900">Smart Dairy</span>
+              <span className="text-lg font-extrabold tracking-tight text-slate-900">{t('appTitle')}</span>
             </div>
 
-            <h2 className="text-2xl font-extrabold text-slate-900">Login to account</h2>
+            <h2 className="text-2xl font-extrabold text-slate-900">{t('loginToAccount')}</h2>
             <p className="mt-1 text-sm text-slate-500">
               {tab === 'admin'
                 ? 'Admin Portal — Dairy Owner credentials daalein'
@@ -178,7 +184,7 @@ export default function LoginPage({ defaultRole = null }) {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Farmer Login
+                {t('farmerLogin')}
               </button>
               <button
                 type="button"
@@ -193,7 +199,7 @@ export default function LoginPage({ defaultRole = null }) {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Admin Login
+                {t('adminLogin')}
               </button>
             </div>
 

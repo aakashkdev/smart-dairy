@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import Layout from './components/Layout';
 
 import HomePage from './pages/HomePage';
@@ -27,10 +28,11 @@ import FarmerProfile from './pages/farmer/FarmerProfile';
 
 function ProtectedRoute({ role, children }) {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm font-semibold text-slate-500">
-        Loading Smart Dairy...
+        {t('loading')}
       </div>
     );
   }
@@ -55,7 +57,8 @@ function HomeRoute() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
         <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomeRoute />} />
@@ -178,6 +181,7 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </LanguageProvider>
     </ThemeProvider>
   );
 }
