@@ -416,8 +416,8 @@ router.post(
     }
 
     let farmer = await Farmer.findOne({ farmerCode: rawIdentifier });
-    // In DEMO_MODE=true, also allow logging in with the demo farmer mobile (9999999991)
-    if (!farmer && process.env.DEMO_MODE === 'true' && rawIdentifier === '9999999991') {
+    // Unless DEMO_MODE=false, also allow logging in with the demo farmer mobile (9999999991)
+    if (!farmer && process.env.DEMO_MODE !== 'false' && rawIdentifier === '9999999991') {
       farmer = await Farmer.findOne({ mobile: '9999999991' });
     }
     if (!farmer) {
